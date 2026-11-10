@@ -11,6 +11,9 @@ import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
 
+const StudentsController = () => import('#controllers/students_controller')
+const DashboardController = () => import('#controllers/dashboard_controller')
+
 router.on('/').render('pages/home').as('home')
 
 router
@@ -25,8 +28,9 @@ router
 
 router
   .group(() => {
-    router.on('/dashboard').render('pages/dashboard').as('dashboard')
-    router.on('/dashboard/students').render('pages/dashboard/students').as('students')
+    router.get('/dashboard', [DashboardController, 'index']).as('dashboard')
+    router.get('/dashboard/students', [StudentsController, 'index']).as('students')
+    router.post('/dashboard/students', [StudentsController, 'store']).as('students.store')
     router.on('/dashboard/courses').render('pages/dashboard/courses').as('courses')
     router.on('/dashboard/workshops').render('pages/dashboard/workshops').as('workshops')
     router.on('/dashboard/games').render('pages/dashboard/games').as('games')
