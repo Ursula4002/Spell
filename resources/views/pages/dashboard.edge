@@ -1,25 +1,148 @@
 @layouts.app({ title: 'Overview' })
-  <section class="mb-8 flex items-end justify-between gap-5 max-[680px]:items-start">
-    <div>
-      <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300">Your teaching dashboard</p>
+  <section class="mb-8 flex flex-wrap items-end justify-between gap-5 max-[680px]:items-start max-[680px]:gap-3">
+    <div class="min-w-0 flex-1">
+      <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300">Teacher dashboard</p>
       <h1 class="text-[clamp(27px,3vw,34px)] font-semibold leading-tight tracking-[-0.045em]">Welcome back</h1>
-      <p class="mt-2 text-sm text-[#6b6f76]">Your teaching space for helping students grow their English.</p>
+      <p class="mt-2 text-sm text-[#6b6f76]">Here’s what’s happening in your learning space.</p>
     </div>
-    <button class="inline-flex min-h-[38px] cursor-default items-center gap-2 rounded-lg border border-[#dddfe2] bg-white px-3 text-xs text-[#6b6f76] dark:border-[#2c2e33] dark:bg-[#111114] max-[680px]:min-h-[34px] max-[680px]:px-2.5 max-[680px]:text-[11px]" type="button" disabled>
+    <span class="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-lg border border-[#dddfe2] bg-white px-3 text-xs text-[#6b6f76] dark:border-[#2c2e33] dark:bg-[#111114] max-[680px]:min-h-[34px] max-[680px]:px-2.5 max-[680px]:text-[11px]">
       @svg('lucide:calendar-days', { width: 16, height: 16 })
       <span>Today</span>
-    </button>
+    </span>
   </section>
 
-  <section class="flex min-h-[214px] items-center gap-[18px] rounded-[14px] border border-[#ededee] bg-white p-8 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:min-h-[180px] max-[680px]:items-start max-[680px]:gap-3 max-[680px]:px-[17px] max-[680px]:py-[22px]" aria-labelledby="overview-heading">
-    <div class="grid size-12 shrink-0 place-items-center rounded-[13px] bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300 max-[680px]:size-10">
-      @svg('lucide:sparkles', { width: 22, height: 22 })
+  <section class="mb-8" aria-labelledby="summary-heading">
+    <div class="mb-3 flex items-center justify-between gap-4">
+      <h2 id="summary-heading" class="text-sm font-semibold">At a glance</h2>
+      <span class="rounded-full bg-[#f0eff4] px-2.5 py-1 text-[10px] font-medium text-[#6b6f76] dark:bg-[#1e1f23]">Sample data</span>
     </div>
-    <div>
-      <h2 id="overview-heading" class="text-base font-semibold tracking-tight">Your overview starts here</h2>
-      <p class="mt-1 max-w-[44ch] text-[13px] leading-relaxed text-[#6b6f76]">
-        Your students, courses, and upcoming workshops will come together on this page.
-      </p>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <article class="rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+        <div class="flex items-center justify-between">
+          <span class="min-w-0 flex-1 text-[13px] font-medium text-[#6b6f76]">Students</span>
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+            @svg('lucide:users-round', { width: 18, height: 18 })
+          </span>
+        </div>
+        <div class="mt-4 flex items-baseline gap-2">
+          <span class="text-3xl font-semibold tracking-tight">24</span>
+          <span class="text-[11px] text-emerald-700 dark:text-emerald-400">+2 this month</span>
+        </div>
+      </article>
+
+      <article class="rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+        <div class="flex items-center justify-between">
+          <span class="min-w-0 flex-1 text-[13px] font-medium text-[#6b6f76]">Active courses</span>
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+            @svg('lucide:book-open-check', { width: 18, height: 18 })
+          </span>
+        </div>
+        <div class="mt-4 flex items-baseline gap-2">
+          <span class="text-3xl font-semibold tracking-tight">4</span>
+          <span class="text-[11px] text-[#6b6f76]">In progress</span>
+        </div>
+      </article>
+
+      <article class="rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+        <div class="flex items-center justify-between">
+          <span class="min-w-0 flex-1 text-[13px] font-medium text-[#6b6f76]">Upcoming workshops</span>
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+            @svg('lucide:calendar-days', { width: 18, height: 18 })
+          </span>
+        </div>
+        <div class="mt-4 flex items-baseline gap-2">
+          <span class="text-3xl font-semibold tracking-tight">2</span>
+          <span class="text-[11px] text-[#6b6f76]">This week</span>
+        </div>
+      </article>
+
+      <article class="rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+        <div class="flex items-center justify-between">
+          <span class="min-w-0 flex-1 text-[13px] font-medium text-[#6b6f76]">Practice games</span>
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+            @svg('lucide:gamepad-2', { width: 18, height: 18 })
+          </span>
+        </div>
+        <div class="mt-4 flex items-baseline gap-2">
+          <span class="text-3xl font-semibold tracking-tight">8</span>
+          <span class="text-[11px] text-[#6b6f76]">Ready to play</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-8" aria-labelledby="quick-actions-heading">
+    <div class="mb-3 flex items-center justify-between gap-4">
+      <h2 id="quick-actions-heading" class="text-sm font-semibold">Quick actions</h2>
+      <span class="text-[11px] text-[#8b8f97]">Coming soon</span>
+    </div>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <button class="flex min-h-[72px] min-w-0 cursor-not-allowed items-center gap-3 rounded-xl border border-[#ededee] bg-white px-4 text-left opacity-65 dark:border-[#1e1f23] dark:bg-[#111114]" type="button" disabled>
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+          @svg('lucide:user-plus', { width: 18, height: 18 })
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="text-[13px] font-semibold">Add a student</span>
+          <span class="text-[11px] text-[#6b6f76]">Invite a learner to your space</span>
+        </span>
+      </button>
+      <button class="flex min-h-[72px] min-w-0 cursor-not-allowed items-center gap-3 rounded-xl border border-[#ededee] bg-white px-4 text-left opacity-65 dark:border-[#1e1f23] dark:bg-[#111114]" type="button" disabled>
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+          @svg('lucide:book-plus', { width: 18, height: 18 })
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="text-[13px] font-semibold">Create a course</span>
+          <span class="text-[11px] text-[#6b6f76]">Build a learning path</span>
+        </span>
+      </button>
+      <button class="flex min-h-[72px] min-w-0 cursor-not-allowed items-center gap-3 rounded-xl border border-[#ededee] bg-white px-4 text-left opacity-65 dark:border-[#1e1f23] dark:bg-[#111114]" type="button" disabled>
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+          @svg('lucide:calendar-plus', { width: 18, height: 18 })
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="text-[13px] font-semibold">Schedule a workshop</span>
+          <span class="text-[11px] text-[#6b6f76]">Plan a session with students</span>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <section aria-labelledby="activity-heading">
+    <div class="mb-3 flex items-center justify-between gap-4">
+      <h2 id="activity-heading" class="text-sm font-semibold">Recent activity</h2>
+      <span class="text-[11px] text-[#8b8f97]">Sample activity</span>
+    </div>
+    <div class="divide-y divide-[#ededee] rounded-[14px] border border-[#ededee] bg-white px-5 dark:divide-[#1e1f23] dark:border-[#1e1f23] dark:bg-[#111114]">
+      <div class="flex items-center gap-3 py-4">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+          @svg('lucide:user-round-plus', { width: 17, height: 17 })
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="text-[13px] font-medium">A new student joined</p>
+          <p class="mt-0.5 text-xs text-[#6b6f76]">A learner joined your learning space.</p>
+        </div>
+        <span class="shrink-0 text-[11px] text-[#8b8f97]">Today</span>
+      </div>
+      <div class="flex items-center gap-3 py-4">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+          @svg('lucide:circle-check', { width: 17, height: 17 })
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="text-[13px] font-medium">A lesson was completed</p>
+          <p class="mt-0.5 text-xs text-[#6b6f76]">A student finished a learning activity.</p>
+        </div>
+        <span class="shrink-0 text-[11px] text-[#8b8f97]">Yesterday</span>
+      </div>
+      <div class="flex items-center gap-3 py-4">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+          @svg('lucide:calendar-plus', { width: 17, height: 17 })
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="text-[13px] font-medium">A workshop was scheduled</p>
+          <p class="mt-0.5 text-xs text-[#6b6f76]">A new session was added to the calendar.</p>
+        </div>
+        <span class="shrink-0 text-[11px] text-[#8b8f97]">2 days ago</span>
+      </div>
     </div>
   </section>
 @end
