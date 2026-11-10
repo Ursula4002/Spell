@@ -10,6 +10,11 @@ export type ScannedRoutes = {
     'session.create': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
+    'students': { paramsTuple?: []; params?: {} }
+    'courses': { paramsTuple?: []; params?: {} }
+    'workshops': { paramsTuple?: []; params?: {} }
+    'games': { paramsTuple?: []; params?: {} }
+    'settings': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
   }
   GET: {
@@ -17,12 +22,22 @@ export type ScannedRoutes = {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
+    'students': { paramsTuple?: []; params?: {} }
+    'courses': { paramsTuple?: []; params?: {} }
+    'workshops': { paramsTuple?: []; params?: {} }
+    'games': { paramsTuple?: []; params?: {} }
+    'settings': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
+    'students': { paramsTuple?: []; params?: {} }
+    'courses': { paramsTuple?: []; params?: {} }
+    'workshops': { paramsTuple?: []; params?: {} }
+    'games': { paramsTuple?: []; params?: {} }
+    'settings': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
