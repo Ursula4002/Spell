@@ -1,0 +1,83 @@
+@layouts.app({ title: 'Students' })
+  <section class="mb-8 max-[680px]:mb-5">
+    <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300 max-[680px]:hidden">Workspace</p>
+    <h1 class="text-[clamp(27px,3vw,34px)] font-semibold leading-tight tracking-[-0.045em] max-[680px]:hidden">{{ isArchived ? 'Archived students' : 'Students' }}</h1>
+    <p class="mt-2 text-sm text-[#6b6f76] max-[680px]:mt-0">{{ isArchived ? 'Restore a learner to return them to your active list.' : 'Manage your learners and follow their progress.' }}</p>
+  </section>
+
+  <nav class="mb-6 flex items-center gap-2 border-b border-[#ededee] dark:border-[#1e1f23]" aria-label="Student list filter">
+    <a href="/dashboard/students" class="border-b-2 px-3 py-2.5 text-xs font-semibold {{ isArchived ? 'border-transparent text-[#6b6f76] hover:text-[#0a0a0b] dark:hover:text-[#ededee]' : 'border-violet-600 text-violet-700 dark:text-violet-300' }}">Active students</a>
+    <a href="/dashboard/students?view=archived" class="border-b-2 px-3 py-2.5 text-xs font-semibold {{ isArchived ? 'border-violet-600 text-violet-700 dark:text-violet-300' : 'border-transparent text-[#6b6f76] hover:text-[#0a0a0b] dark:hover:text-[#ededee]' }}">Archived</a>
+  </nav>
+
+  @if(!isArchived)
+    <section class="mb-7 rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="add-student-heading">
+      <div class="mb-4">
+        <h2 id="add-student-heading" class="text-base font-semibold">Add a student</h2>
+        <p class="mt-1 text-[13px] text-[#6b6f76]">Create a learner profile in your workspace.</p>
+      </div>
+      @form({ route: 'students.store', method: 'POST' })
+        <div class="grid grid-cols-2 items-end gap-3 max-[680px]:grid-cols-1">
+          <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+            Student name
+            <input name="fullName" required minlength="2" maxlength="120" autocomplete="name" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="e.g. Alex Morgan" />
+          </label>
+          <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+            <span class="inline-flex items-baseline gap-1">Email <span class="font-normal text-[#8b8e95]">(optional)</span></span>
+            <input name="email" type="email" maxlength="254" autocomplete="email" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="alex@example.com" />
+          </label>
+        </div>
+        <button type="submit" class="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 dark:focus:ring-offset-[#111114]">
+          @svg('lucide:plus', { width: 16, height: 16 })
+          Add student
+        </button>
+      @end
+    </section>
+  @end
+
+  <section aria-labelledby="student-list-heading">
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h2 id="student-list-heading" class="text-base font-semibold">{{ isArchived ? 'Archived students' : 'Your students' }}</h2>
+      <span class="text-xs text-[#6b6f76]">{{ students.length }} {{ students.length === 1 ? 'student' : 'students' }}</span>
+    </div>
+    @if(students.length)
+      <div class="overflow-hidden rounded-[14px] border border-[#ededee] bg-white dark:border-[#1e1f23] dark:bg-[#111114]">
+        <ul class="divide-y divide-[#ededee] dark:divide-[#1e1f23]">
+          @each(student in students)
+            <li>
+              <a href="/dashboard/students/{{ student.id }}" class="flex min-w-0 items-center gap-3 px-5 py-4 transition hover:bg-[#faf9fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 dark:hover:bg-[#151519] max-[680px]:px-4">
+                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-violet-100 text-sm font-bold text-violet-800 dark:bg-violet-950 dark:text-violet-200" aria-hidden="true">{{ student.fullName.charAt(0).toUpperCase() }}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-semibold">{{ student.fullName }}</span>
+                  @if(student.email)
+                    <span class="mt-0.5 block truncate text-xs text-[#6b6f76]">{{ student.email }}</span>
+                  @else
+                    <span class="mt-0.5 block text-xs text-[#8b8e95]">No email added</span>
+                  @end
+                </span>
+                @if(isArchived)
+                  <span class="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">Archived</span>
+                @else
+                  <span class="shrink-0 rounded-full bg-[#f1f2f4] px-2.5 py-1 text-[11px] font-medium text-[#6b6f76] dark:bg-[#1e1f23]">Learner</span>
+                @end
+                <span class="grid size-8 shrink-0 place-items-center text-[#8b8e95]" aria-hidden="true">
+                  @svg('lucide:chevron-right', { width: 16, height: 16 })
+                </span>
+              </a>
+            </li>
+          @end
+        </ul>
+      </div>
+    @else
+      <div class="flex min-h-[150px] items-center gap-4 rounded-[14px] border border-dashed border-[#d9dbe0] bg-white p-6 dark:border-[#2c2e33] dark:bg-[#111114] max-[680px]:items-start max-[680px]:p-5">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+          @svg('lucide:users-round', { width: 20, height: 20 })
+        </span>
+        <div>
+          <h3 class="text-sm font-semibold">{{ isArchived ? 'No archived students' : 'No students yet' }}</h3>
+          <p class="mt-1 max-w-[48ch] text-[13px] leading-relaxed text-[#6b6f76]">{{ isArchived ? 'Archived profiles will appear here and can be restored at any time.' : 'Add your first learner above. Students you add here will be visible only in your teacher workspace.' }}</p>
+        </div>
+      </div>
+    @end
+  </section>
+@end

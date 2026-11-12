@@ -1,0 +1,16 @@
+@layouts.app({ title: 'Courses' })
+  <section class="mb-8 max-[680px]:mb-5">
+    <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300 max-[680px]:hidden">Workspace</p>
+    <h1 class="text-[clamp(27px,3vw,34px)] font-semibold leading-tight tracking-[-0.045em] max-[680px]:hidden">Courses</h1>
+    <p class="mt-2 text-sm text-[#6b6f76] max-[680px]:mt-0">Organize learning paths and lesson materials.</p>
+  </section>
+  <section class="flex min-h-[190px] items-center gap-4 rounded-[14px] border border-[#ededee] bg-white p-7 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:items-start max-[680px]:p-5">
+    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+      @svg('lucide:book-open-check', { width: 20, height: 20 })
+    </span>
+    <div>
+      <h2 class="text-base font-semibold">Course tools are coming next</h2>
+      <p class="mt-1 max-w-[48ch] text-[13px] leading-relaxed text-[#6b6f76]">This page will help you organize courses, lessons, and learning resources.</p>
+    </div>
+  </section>
+@end

@@ -11,6 +11,9 @@ import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
 
+const StudentsController = () => import('#controllers/students_controller')
+const DashboardController = () => import('#controllers/dashboard_controller')
+
 router.on('/').render('pages/home').as('home')
 
 router
@@ -25,7 +28,18 @@ router
 
 router
   .group(() => {
-    router.on('/dashboard').render('pages/dashboard').as('dashboard')
+    router.get('/dashboard', [DashboardController, 'index']).as('dashboard')
+    router.get('/dashboard/students', [StudentsController, 'index']).as('students')
+    router.post('/dashboard/students', [StudentsController, 'store']).as('students.store')
+    router.get('/dashboard/students/:id', [StudentsController, 'show']).as('students.show')
+    router.put('/dashboard/students/:id', [StudentsController, 'update']).as('students.update')
+    router.post('/dashboard/students/:id/archive', [StudentsController, 'archive']).as('students.archive')
+    router.post('/dashboard/students/:id/restore', [StudentsController, 'restore']).as('students.restore')
+    router.delete('/dashboard/students/:id', [StudentsController, 'destroy']).as('students.destroy')
+    router.on('/dashboard/courses').render('pages/dashboard/courses').as('courses')
+    router.on('/dashboard/workshops').render('pages/dashboard/workshops').as('workshops')
+    router.on('/dashboard/games').render('pages/dashboard/games').as('games')
+    router.on('/dashboard/settings').render('pages/dashboard/settings').as('settings')
     router.post('logout', [controllers.Session, 'destroy'])
   })
   .use(middleware.auth())

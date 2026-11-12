@@ -10,6 +10,17 @@ export type ScannedRoutes = {
     'session.create': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
+    'students': { paramsTuple?: []; params?: {} }
+    'students.store': { paramsTuple?: []; params?: {} }
+    'students.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'students.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'students.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'students.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'students.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'courses': { paramsTuple?: []; params?: {} }
+    'workshops': { paramsTuple?: []; params?: {} }
+    'games': { paramsTuple?: []; params?: {} }
+    'settings': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
   }
   GET: {
@@ -17,17 +28,38 @@ export type ScannedRoutes = {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
+    'students': { paramsTuple?: []; params?: {} }
+    'students.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'courses': { paramsTuple?: []; params?: {} }
+    'workshops': { paramsTuple?: []; params?: {} }
+    'games': { paramsTuple?: []; params?: {} }
+    'settings': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'dashboard': { paramsTuple?: []; params?: {} }
+    'students': { paramsTuple?: []; params?: {} }
+    'students.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'courses': { paramsTuple?: []; params?: {} }
+    'workshops': { paramsTuple?: []; params?: {} }
+    'games': { paramsTuple?: []; params?: {} }
+    'settings': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
+    'students.store': { paramsTuple?: []; params?: {} }
+    'students.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'students.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.destroy': { paramsTuple?: []; params?: {} }
+  }
+  PUT: {
+    'students.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+  }
+  DELETE: {
+    'students.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {
