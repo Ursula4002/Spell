@@ -5,9 +5,10 @@ export default class DashboardController {
   async index({ auth, view }: HttpContext) {
     const teacherId = auth.user!.id
     const [studentCountResult, recentStudents] = await Promise.all([
-      Student.query().where('teacherId', teacherId).count('* as count'),
+      Student.query().where('teacherId', teacherId).whereNull('archivedAt').count('* as count'),
       Student.query()
         .where('teacherId', teacherId)
+        .whereNull('archivedAt')
         .orderBy('createdAt', 'desc')
         .limit(5),
     ])

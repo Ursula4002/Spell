@@ -8,8 +8,10 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class StudentSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'teacherId', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'createdAt', 'email', 'fullName', 'id', 'teacherId', 'updatedAt'] as const
   $columns = StudentSchema.$columns
+  @column.dateTime()
+  declare archivedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
