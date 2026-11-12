@@ -2,15 +2,68 @@
   <section class="mb-8 max-[680px]:mb-5">
     <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300 max-[680px]:hidden">Workspace</p>
     <h1 class="text-[clamp(27px,3vw,34px)] font-semibold leading-tight tracking-[-0.045em] max-[680px]:hidden">Courses</h1>
-    <p class="mt-2 text-sm text-[#6b6f76] max-[680px]:mt-0">Organize learning paths and lesson materials.</p>
+    <p class="mt-2 text-sm text-[#6b6f76] max-[680px]:mt-0">Create and organize learning paths for your students.</p>
   </section>
-  <section class="flex min-h-[190px] items-center gap-4 rounded-[14px] border border-[#ededee] bg-white p-7 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:items-start max-[680px]:p-5">
-    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
-      @svg('lucide:book-open-check', { width: 20, height: 20 })
-    </span>
-    <div>
-      <h2 class="text-base font-semibold">Course tools are coming next</h2>
-      <p class="mt-1 max-w-[48ch] text-[13px] leading-relaxed text-[#6b6f76]">This page will help you organize courses, lessons, and learning resources.</p>
+
+  <section class="mb-7 rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="create-course-heading">
+    <div class="mb-4">
+      <h2 id="create-course-heading" class="text-base font-semibold">Create a course</h2>
+      <p class="mt-1 text-[13px] text-[#6b6f76]">Start with a title and a short description. Lessons and resources can be added later.</p>
     </div>
+    @form({ route: 'courses.store', method: 'POST' })
+      <div class="grid grid-cols-2 items-end gap-3 max-[680px]:grid-cols-1">
+        <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+          Course title
+          <input name="title" required minlength="2" maxlength="150" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="e.g. Everyday English Expressions" />
+        </label>
+        <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+          <span class="inline-flex items-baseline gap-1">Description <span class="font-normal text-[#8b8e95]">(optional)</span></span>
+          <input name="description" maxlength="1000" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="What will students learn?" />
+        </label>
+      </div>
+      <button type="submit" class="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 dark:focus:ring-offset-[#111114]">
+        @svg('lucide:plus', { width: 16, height: 16 })
+        Create course
+      </button>
+    @end
+  </section>
+
+  <section aria-labelledby="course-list-heading">
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h2 id="course-list-heading" class="text-base font-semibold">Your courses</h2>
+      <span class="text-xs text-[#6b6f76]">{{ courses.length }} {{ courses.length === 1 ? 'course' : 'courses' }}</span>
+    </div>
+    @if(courses.length)
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        @each(course in courses)
+          <article class="flex min-h-[170px] min-w-0 flex-col rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+            <div class="flex items-start gap-3">
+              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+                @svg('lucide:book-open-check', { width: 18, height: 18 })
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="break-words text-sm font-semibold">{{ course.title }}</h3>
+                <p class="mt-1 text-[11px] text-[#8b8e95]">Created {{ course.createdAt.toFormat('MMM d, yyyy') }}</p>
+              </div>
+            </div>
+            <p class="mt-4 line-clamp-3 text-[13px] leading-relaxed text-[#6b6f76]">{{ course.description || 'No description added yet.' }}</p>
+            <div class="mt-auto flex items-center gap-2 pt-4 text-[11px] text-[#8b8e95]">
+              @svg('lucide:layers-2', { width: 14, height: 14 })
+              Lessons can be added next
+            </div>
+          </article>
+        @end
+      </div>
+    @else
+      <div class="flex min-h-[150px] items-center gap-4 rounded-[14px] border border-dashed border-[#d9dbe0] bg-white p-6 dark:border-[#2c2e33] dark:bg-[#111114] max-[680px]:items-start max-[680px]:p-5">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+          @svg('lucide:book-open-check', { width: 20, height: 20 })
+        </span>
+        <div>
+          <h3 class="text-sm font-semibold">No courses yet</h3>
+          <p class="mt-1 max-w-[48ch] text-[13px] leading-relaxed text-[#6b6f76]">Create your first course above. You’ll be able to add lessons and learning materials in a later step.</p>
+        </div>
+      </div>
+    @end
   </section>
 @end
