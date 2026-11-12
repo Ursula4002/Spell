@@ -18,6 +18,7 @@ export type ScannedRoutes = {
     'students.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'students.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'courses': { paramsTuple?: []; params?: {} }
+    'courses.store': { paramsTuple?: []; params?: {} }
     'workshops': { paramsTuple?: []; params?: {} }
     'games': { paramsTuple?: []; params?: {} }
     'settings': { paramsTuple?: []; params?: {} }
@@ -53,6 +54,7 @@ export type ScannedRoutes = {
     'students.store': { paramsTuple?: []; params?: {} }
     'students.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'students.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'courses.store': { paramsTuple?: []; params?: {} }
     'session.destroy': { paramsTuple?: []; params?: {} }
   }
   PUT: {

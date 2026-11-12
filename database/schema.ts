@@ -7,6 +7,23 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class CourseSchema extends BaseModel {
+  static $columns = ['createdAt', 'description', 'id', 'teacherId', 'title', 'updatedAt'] as const
+  $columns = CourseSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare teacherId: number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class StudentSchema extends BaseModel {
   static $columns = ['archivedAt', 'createdAt', 'email', 'fullName', 'id', 'teacherId', 'updatedAt'] as const
   $columns = StudentSchema.$columns
