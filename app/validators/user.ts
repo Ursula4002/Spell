@@ -24,3 +24,8 @@ export const loginValidator = vine.create({
   email: email(),
   password: vine.string(),
 })
+
+export const changePasswordValidator = vine.create({
+  password: password(),
+  passwordConfirmation: password().sameAs('password'),
+})

@@ -20,7 +20,14 @@ export default class NewAccountController {
    */
   async store({ request, response, auth }: HttpContext) {
     const { fullName, email, password } = await request.validateUsing(signupValidator)
-    const user = await User.create({ fullName, email, password })
+    const user = new User()
+    user.fullName = fullName
+    user.email = email
+    user.password = password
+    user.role = 'teacher'
+    user.studentId = null
+    user.mustChangePassword = false
+    await user.save()
 
     await auth.use('web').login(user)
     response.redirect().toRoute('dashboard')
