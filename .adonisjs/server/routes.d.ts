@@ -19,6 +19,12 @@ export type ScannedRoutes = {
     'students.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'courses': { paramsTuple?: []; params?: {} }
     'courses.store': { paramsTuple?: []; params?: {} }
+    'courses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'courses.preview': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'lessons.store': { paramsTuple: [ParamValue]; params: {'courseId': ParamValue} }
+    'lesson_content_blocks.store': { paramsTuple: [ParamValue,ParamValue]; params: {'courseId': ParamValue,'lessonId': ParamValue} }
+    'lesson_content_blocks.destroy': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'courseId': ParamValue,'lessonId': ParamValue,'blockId': ParamValue} }
+    'lesson_content_blocks.move': { paramsTuple: [ParamValue,ParamValue,ParamValue,ParamValue]; params: {'courseId': ParamValue,'lessonId': ParamValue,'blockId': ParamValue,'direction': ParamValue} }
     'workshops': { paramsTuple?: []; params?: {} }
     'games': { paramsTuple?: []; params?: {} }
     'settings': { paramsTuple?: []; params?: {} }
@@ -32,6 +38,8 @@ export type ScannedRoutes = {
     'students': { paramsTuple?: []; params?: {} }
     'students.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'courses': { paramsTuple?: []; params?: {} }
+    'courses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'courses.preview': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'workshops': { paramsTuple?: []; params?: {} }
     'games': { paramsTuple?: []; params?: {} }
     'settings': { paramsTuple?: []; params?: {} }
@@ -44,6 +52,8 @@ export type ScannedRoutes = {
     'students': { paramsTuple?: []; params?: {} }
     'students.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'courses': { paramsTuple?: []; params?: {} }
+    'courses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'courses.preview': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'workshops': { paramsTuple?: []; params?: {} }
     'games': { paramsTuple?: []; params?: {} }
     'settings': { paramsTuple?: []; params?: {} }
@@ -55,6 +65,9 @@ export type ScannedRoutes = {
     'students.archive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'students.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'courses.store': { paramsTuple?: []; params?: {} }
+    'lessons.store': { paramsTuple: [ParamValue]; params: {'courseId': ParamValue} }
+    'lesson_content_blocks.store': { paramsTuple: [ParamValue,ParamValue]; params: {'courseId': ParamValue,'lessonId': ParamValue} }
+    'lesson_content_blocks.move': { paramsTuple: [ParamValue,ParamValue,ParamValue,ParamValue]; params: {'courseId': ParamValue,'lessonId': ParamValue,'blockId': ParamValue,'direction': ParamValue} }
     'session.destroy': { paramsTuple?: []; params?: {} }
   }
   PUT: {
@@ -62,6 +75,7 @@ export type ScannedRoutes = {
   }
   DELETE: {
     'students.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'lesson_content_blocks.destroy': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'courseId': ParamValue,'lessonId': ParamValue,'blockId': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

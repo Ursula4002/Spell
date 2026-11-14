@@ -8,7 +8,7 @@
   <section class="mb-7 rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="create-course-heading">
     <div class="mb-4">
       <h2 id="create-course-heading" class="text-base font-semibold">Create a course</h2>
-      <p class="mt-1 text-[13px] text-[#6b6f76]">Start with a title and a short description. Lessons and resources can be added later.</p>
+      <p class="mt-1 text-[13px] text-[#6b6f76]">Set the course overview. You can add and arrange different content blocks inside each lesson.</p>
     </div>
     @form({ route: 'courses.store', method: 'POST' })
       <div class="grid grid-cols-2 items-end gap-3 max-[680px]:grid-cols-1">
@@ -17,8 +17,16 @@
           <input name="title" required minlength="2" maxlength="150" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="e.g. Everyday English Expressions" />
         </label>
         <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
-          <span class="inline-flex items-baseline gap-1">Description <span class="font-normal text-[#8b8e95]">(optional)</span></span>
-          <input name="description" maxlength="1000" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="What will students learn?" />
+          <span class="inline-flex items-baseline gap-1">Course brief <span class="font-normal text-[#8b8e95]">(optional)</span></span>
+          <input name="description" maxlength="1000" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="In this course, we’ll cover…" />
+        </label>
+        <label class="col-span-2 flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca] max-[680px]:col-span-1">
+          What students will learn <span class="font-normal text-[#8b8e95]">(one outcome per line, optional)</span>
+          <textarea name="learningOutcomes" rows="3" maxlength="4000" class="rounded-lg border border-[#dddfe2] bg-white px-3 py-2.5 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="Recognize common false friends&#10;Use the correct word in context"></textarea>
+        </label>
+        <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+          Estimated course time <span class="font-normal text-[#8b8e95]">(minutes, optional)</span>
+          <input name="estimatedMinutes" type="number" min="1" max="9999" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="25" />
         </label>
       </div>
       <button type="submit" class="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 dark:focus:ring-offset-[#111114]">
@@ -36,7 +44,7 @@
     @if(courses.length)
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
         @each(course in courses)
-          <article class="flex min-h-[170px] min-w-0 flex-col rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+          <a href="/dashboard/courses/{{ course.id }}" class="group flex min-h-[170px] min-w-0 flex-col rounded-[14px] border border-[#ededee] bg-white p-5 transition hover:border-violet-300 hover:bg-violet-50/30 dark:border-[#1e1f23] dark:bg-[#111114] dark:hover:border-violet-900 dark:hover:bg-violet-950/10">
             <div class="flex items-start gap-3">
               <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
                 @svg('lucide:book-open-check', { width: 18, height: 18 })
@@ -49,9 +57,12 @@
             <p class="mt-4 line-clamp-3 text-[13px] leading-relaxed text-[#6b6f76]">{{ course.description || 'No description added yet.' }}</p>
             <div class="mt-auto flex items-center gap-2 pt-4 text-[11px] text-[#8b8e95]">
               @svg('lucide:layers-2', { width: 14, height: 14 })
-              Lessons can be added next
+              Open course
+              <span class="ml-auto text-violet-700 dark:text-violet-300">
+                @svg('lucide:arrow-up-right', { width: 14, height: 14 })
+              </span>
             </div>
-          </article>
+          </a>
         @end
       </div>
     @else
@@ -61,7 +72,7 @@
         </span>
         <div>
           <h3 class="text-sm font-semibold">No courses yet</h3>
-          <p class="mt-1 max-w-[48ch] text-[13px] leading-relaxed text-[#6b6f76]">Create your first course above. You’ll be able to add lessons and learning materials in a later step.</p>
+          <p class="mt-1 max-w-[48ch] text-[13px] leading-relaxed text-[#6b6f76]">Create your first course above, then open it to add lessons and learning materials.</p>
         </div>
       </div>
     @end

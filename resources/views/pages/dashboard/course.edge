@@ -1,0 +1,268 @@
+@layouts.app({ title: 'Course editor' })
+  <section class="mb-7">
+    <a href="/dashboard/courses" class="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs font-medium text-[#6b6f76] transition hover:bg-[#f0eff4] hover:text-[#0a0a0b] dark:hover:bg-[#1e1f23] dark:hover:text-[#ededee]">
+      @svg('lucide:arrow-left', { width: 16, height: 16 })
+      Back to courses
+    </a>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex min-w-0 items-start gap-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+          @svg('lucide:book-open-check', { width: 18, height: 18 })
+        </span>
+        <div class="min-w-0">
+          <p class="mb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300 max-[680px]:hidden">Course editor</p>
+          <h1 class="break-words text-2xl font-semibold tracking-tight">{{ course.title }}</h1>
+          @if(course.description)
+            <p class="mt-1 max-w-[68ch] text-sm leading-relaxed text-[#6b6f76]">{{ course.description }}</p>
+          @end
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-[#6b6f76]">
+        <a href="{{ route('courses.preview', { id: course.id }) }}" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800">
+          @svg('lucide:eye', { width: 15, height: 15 })
+          Preview as student
+        </a>
+        @if(course.estimatedMinutes)
+          <span class="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#f1f2f4] px-3 dark:bg-[#1e1f23]">
+            @svg('lucide:clock-3', { width: 14, height: 14 })
+            {{ course.estimatedMinutes }} min
+          </span>
+        @end
+        <span class="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-[#f1f2f4] px-3 dark:bg-[#1e1f23]">
+          @svg('lucide:video', { width: 14, height: 14 })
+          {{ videoCount }} {{ videoCount === 1 ? 'video' : 'videos' }}
+        </span>
+      </div>
+    </div>
+    @if(learningOutcomes.length)
+      <section class="mt-5 rounded-xl border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]" aria-labelledby="outcomes-heading">
+        <h2 id="outcomes-heading" class="text-sm font-semibold">What students will learn</h2>
+        <ul class="mt-3 space-y-2">
+          @each(outcome in learningOutcomes)
+            <li class="flex items-start gap-2 text-[13px] text-[#6b6f76]">
+              <span class="mt-1 text-emerald-600 dark:text-emerald-400">
+                @svg('lucide:check', { width: 14, height: 14 })
+              </span>
+              <span>{{ outcome.trim() }}</span>
+            </li>
+          @end
+        </ul>
+      </section>
+    @end
+  </section>
+
+  <section class="mb-6 flex items-center justify-between gap-3">
+    <div>
+      <h2 class="text-base font-semibold">Course lessons</h2>
+      <p class="mt-1 text-xs text-[#6b6f76]">Add lessons, then build each one from the content blocks it needs.</p>
+    </div>
+    <span class="shrink-0 text-xs text-[#6b6f76]">{{ lessons.length }} {{ lessons.length === 1 ? 'lesson' : 'lessons' }}</span>
+  </section>
+
+  <details class="mb-6 overflow-hidden rounded-[14px] border border-dashed border-violet-300 bg-violet-50/40 dark:border-violet-900 dark:bg-violet-950/10">
+    <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-violet-50 dark:hover:bg-violet-950/20 max-[680px]:px-4">
+      <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+        @svg('lucide:plus', { width: 17, height: 17 })
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm font-semibold">Add a lesson</span>
+        <span class="mt-0.5 block text-xs text-[#6b6f76]">Lessons contain only the content blocks you add.</span>
+      </span>
+      @svg('lucide:chevron-down', { width: 17, height: 17 })
+    </summary>
+    <div class="border-t border-violet-200 p-5 dark:border-violet-900 max-[680px]:p-4">
+      @form({ route: 'lessons.store', routeParams: { courseId: course.id }, method: 'POST' })
+        <div class="grid grid-cols-2 items-end gap-3 max-[680px]:grid-cols-1">
+          <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+            Lesson title
+            <input name="title" required minlength="2" maxlength="150" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="e.g. False friends: actually vs currently" />
+          </label>
+          <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+            Estimated time <span class="font-normal text-[#8b8e95]">(minutes, optional)</span>
+            <input name="estimatedMinutes" type="number" min="1" max="9999" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="10" />
+          </label>
+        </div>
+        <button type="submit" class="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 dark:focus:ring-offset-[#111114]">
+          @svg('lucide:plus', { width: 16, height: 16 })
+          Add lesson
+        </button>
+      @end
+    </div>
+  </details>
+
+  @if(lessons.length)
+    <div class="space-y-5">
+      @each(lessonEntry in lessons)
+        <article class="overflow-hidden rounded-[14px] border border-[#ededee] bg-white dark:border-[#1e1f23] dark:bg-[#111114]">
+          <div class="flex items-start gap-3 p-5 max-[680px]:p-4">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-50 text-xs font-bold text-violet-700 dark:bg-violet-950 dark:text-violet-300">{{ lessonEntry.lesson.sortOrder + 1 }}</span>
+            <div class="min-w-0 flex-1">
+              <h3 class="break-words text-sm font-semibold">{{ lessonEntry.lesson.title }}</h3>
+              @if(lessonEntry.lesson.estimatedMinutes)
+                <p class="mt-1 inline-flex items-center gap-1 text-[11px] text-[#8b8e95]">@svg('lucide:clock-3', { width: 13, height: 13 }) {{ lessonEntry.lesson.estimatedMinutes }} min</p>
+              @end
+            </div>
+          </div>
+
+          @if(lessonEntry.blocks.length)
+            <div class="space-y-3 px-5 pb-4 max-[680px]:px-4">
+              @each(blockEntry in lessonEntry.blocks)
+                <section class="overflow-hidden rounded-xl border border-[#ededee] dark:border-[#2c2e33]">
+                  <div class="flex items-start gap-3 p-4">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-[#f1f2f4] text-violet-700 dark:bg-[#1e1f23] dark:text-violet-300">
+                      @if(blockEntry.block.type === 'video')
+                        @svg('lucide:video', { width: 16, height: 16 })
+                      @elseif(blockEntry.block.type === 'image')
+                        @svg('lucide:image', { width: 16, height: 16 })
+                      @elseif(blockEntry.block.type === 'slides')
+                        @svg('lucide:presentation', { width: 16, height: 16 })
+                      @elseif(blockEntry.block.type === 'quiz')
+                        @svg('lucide:circle-help', { width: 16, height: 16 })
+                      @else
+                        @svg('lucide:text', { width: 16, height: 16 })
+                      @end
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[10px] font-bold uppercase tracking-wide text-[#8b8e95]">{{ blockEntry.block.type }}</p>
+                      @if(blockEntry.block.title)
+                        <h4 class="mt-1 text-sm font-semibold">{{ blockEntry.block.title }}</h4>
+                      @end
+
+                      @if(blockEntry.block.type === 'text')
+                        <p class="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-[#6b6f76]">{{ blockEntry.data.body }}</p>
+                      @elseif(blockEntry.block.type === 'video')
+                        <div class="mt-3 aspect-video overflow-hidden rounded-lg bg-black">
+                          <iframe class="size-full" src="{{ blockEntry.data.embedUrl }}" title="{{ blockEntry.block.title || 'Course video' }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                        </div>
+                      @elseif(blockEntry.block.type === 'image')
+                        <img class="mt-3 max-h-[520px] w-full rounded-lg object-contain" src="{{ blockEntry.data.url }}" alt="{{ blockEntry.data.alt }}" loading="lazy" />
+                      @elseif(blockEntry.block.type === 'slides')
+                        <div class="mt-3 aspect-video overflow-hidden rounded-lg border border-[#ededee] dark:border-[#2c2e33]">
+                          <iframe class="size-full" src="{{ blockEntry.data.embedUrl }}" title="{{ blockEntry.block.title || 'Course slides' }}" loading="lazy" allowfullscreen></iframe>
+                        </div>
+                      @elseif(blockEntry.block.type === 'quiz')
+                        <div class="mt-3 rounded-lg bg-[#faf9fc] p-4 dark:bg-[#0b0b0d]">
+                          <p class="text-sm font-medium">{{ blockEntry.data.question }}</p>
+                          <ol class="mt-3 list-inside list-[upper-alpha] space-y-1.5 text-[13px] text-[#6b6f76]">
+                            @each(option in blockEntry.data.options)
+                              <li>{{ option }}</li>
+                            @end
+                          </ol>
+                          <p class="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">Correct answer: {{ blockEntry.data.options[blockEntry.data.correctOption] }}</p>
+                          @if(blockEntry.data.explanation)
+                            <p class="mt-1 text-xs leading-relaxed text-[#6b6f76]">{{ blockEntry.data.explanation }}</p>
+                          @end
+                        </div>
+                      @end
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1">
+                      @form({ route: 'lesson_content_blocks.move', routeParams: { courseId: course.id, lessonId: lessonEntry.lesson.id, blockId: blockEntry.block.id, direction: 'up' }, method: 'POST', class: 'inline-flex' })
+                        <button type="submit" aria-label="Move content up" title="Move up" class="grid size-8 place-items-center rounded-lg text-[#8b8e95] transition hover:bg-[#f1f2f4] hover:text-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 dark:hover:bg-[#1e1f23] dark:hover:text-violet-300">
+                          @svg('lucide:arrow-up', { width: 15, height: 15 })
+                        </button>
+                      @end
+                      @form({ route: 'lesson_content_blocks.move', routeParams: { courseId: course.id, lessonId: lessonEntry.lesson.id, blockId: blockEntry.block.id, direction: 'down' }, method: 'POST', class: 'inline-flex' })
+                        <button type="submit" aria-label="Move content down" title="Move down" class="grid size-8 place-items-center rounded-lg text-[#8b8e95] transition hover:bg-[#f1f2f4] hover:text-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 dark:hover:bg-[#1e1f23] dark:hover:text-violet-300">
+                          @svg('lucide:arrow-down', { width: 15, height: 15 })
+                        </button>
+                      @end
+                      @form({ route: 'lesson_content_blocks.destroy', routeParams: { courseId: course.id, lessonId: lessonEntry.lesson.id, blockId: blockEntry.block.id }, method: 'DELETE', class: 'inline-flex' })
+                        <button type="submit" aria-label="Remove content block" title="Remove content block" x-on:click="if (!window.confirm('Remove this content block?')) $event.preventDefault()" class="grid size-8 place-items-center rounded-lg text-[#8b8e95] transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 dark:hover:bg-red-950/30 dark:hover:text-red-300">
+                          @svg('lucide:trash-2', { width: 15, height: 15 })
+                        </button>
+                      @end
+                    </div>
+                  </div>
+                </section>
+              @end
+            </div>
+          @end
+
+          <details class="border-t border-[#ededee] dark:border-[#1e1f23]">
+            <summary class="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 text-xs font-semibold text-violet-700 hover:bg-[#faf9fc] dark:text-violet-300 dark:hover:bg-[#151519] max-[680px]:px-4">
+              @svg('lucide:plus', { width: 15, height: 15 })
+              Add content block
+            </summary>
+            <div x-data="{ blockType: 'text' }" class="border-t border-[#ededee] bg-[#faf9fc] p-5 dark:border-[#1e1f23] dark:bg-[#0c0c0f] max-[680px]:p-4">
+              @form({ route: 'lesson_content_blocks.store', routeParams: { courseId: course.id, lessonId: lessonEntry.lesson.id }, method: 'POST' })
+                <label class="mb-4 flex max-w-sm flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+                  Content type
+                  <select name="type" x-model="blockType" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]">
+                    <option value="text">Text</option>
+                    <option value="video">Video</option>
+                    <option value="image">Image</option>
+                    <option value="slides">Slides</option>
+                    <option value="quiz">Quiz question</option>
+                  </select>
+                </label>
+
+                <div x-show="blockType !== 'quiz'" class="mb-3 max-w-xl">
+                  <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+                    Block title <span class="font-normal text-[#8b8e95]">(optional)</span>
+                    <input name="title" maxlength="180" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" placeholder="Give this block a heading" />
+                  </label>
+                </div>
+
+                <div x-show="blockType === 'text'" x-cloak>
+                  <label class="flex max-w-3xl flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+                    Text
+                    <textarea name="body" rows="5" maxlength="12000" x-bind:required="blockType === 'text'" class="rounded-lg border border-[#dddfe2] bg-white px-3 py-2.5 text-sm text-[#0a0a0b] outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" placeholder="Write an explanation, examples, a recap, or any other lesson text."></textarea>
+                  </label>
+                </div>
+
+                <div x-show="blockType === 'video' || blockType === 'image' || blockType === 'slides'" x-cloak>
+                  <label class="flex max-w-3xl flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+                    <span x-text="blockType === 'video' ? 'Video embed URL' : (blockType === 'image' ? 'Image URL' : 'Slides embed URL')"></span>
+                    <input name="url" type="url" maxlength="2048" x-bind:required="blockType === 'video' || blockType === 'image' || blockType === 'slides'" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" placeholder="https://..." />
+                  </label>
+                </div>
+
+                <div x-show="blockType === 'image'" x-cloak class="mt-3">
+                  <label class="flex max-w-3xl flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+                    Image description <span class="font-normal text-[#8b8e95]">(optional)</span>
+                    <input name="alt" maxlength="250" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" placeholder="What does the image show?" />
+                  </label>
+                </div>
+
+                <div x-show="blockType === 'slides'" x-cloak class="mt-3">
+                  <label class="flex max-w-3xl flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+                    Slides note <span class="font-normal text-[#8b8e95]">(optional)</span>
+                    <textarea name="description" rows="2" maxlength="1000" class="rounded-lg border border-[#dddfe2] bg-white px-3 py-2.5 text-sm text-[#0a0a0b] outline-none dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" placeholder="Explain how students should use these slides."></textarea>
+                  </label>
+                </div>
+
+                <div x-show="blockType === 'quiz'" x-cloak class="grid grid-cols-2 gap-3 max-[680px]:grid-cols-1">
+                  <label class="col-span-2 flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca] max-[680px]:col-span-1">
+                    Question
+                    <input name="question" minlength="2" maxlength="1000" x-bind:required="blockType === 'quiz'" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" placeholder="Choose the correct meaning…" />
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">Option A<input name="optionOne" maxlength="500" x-bind:required="blockType === 'quiz'" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" /></label>
+                  <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">Option B<input name="optionTwo" maxlength="500" x-bind:required="blockType === 'quiz'" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" /></label>
+                  <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">Option C<input name="optionThree" maxlength="500" x-bind:required="blockType === 'quiz'" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" /></label>
+                  <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">Option D<input name="optionFour" maxlength="500" x-bind:required="blockType === 'quiz'" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" /></label>
+                  <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">Correct answer<select name="correctOption" x-bind:required="blockType === 'quiz'" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]"><option value="1">Option A</option><option value="2">Option B</option><option value="3">Option C</option><option value="4">Option D</option></select></label>
+                  <label class="col-span-2 flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca] max-[680px]:col-span-1">Explanation <span class="font-normal text-[#8b8e95]">(optional)</span><textarea name="explanation" rows="2" maxlength="1500" class="rounded-lg border border-[#dddfe2] bg-white px-3 py-2.5 text-sm dark:border-[#2c2e33] dark:bg-[#111114] dark:text-[#ededee]" placeholder="Explain why this is the correct answer."></textarea></label>
+                </div>
+
+                <button type="submit" class="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 dark:focus:ring-offset-[#0c0c0f]">
+                  @svg('lucide:plus', { width: 16, height: 16 })
+                  Add block
+                </button>
+              @end
+            </div>
+          </details>
+        </article>
+      @end
+    </div>
+  @else
+    <div class="flex min-h-[150px] items-center gap-4 rounded-[14px] border border-dashed border-[#d9dbe0] bg-white p-6 dark:border-[#2c2e33] dark:bg-[#111114] max-[680px]:items-start max-[680px]:p-5">
+      <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+        @svg('lucide:layers-2', { width: 20, height: 20 })
+      </span>
+      <div>
+        <h3 class="text-sm font-semibold">No lessons yet</h3>
+        <p class="mt-1 max-w-[52ch] text-[13px] leading-relaxed text-[#6b6f76]">Add the first lesson, then choose only the content blocks it needs.</p>
+      </div>
+    </div>
+  @end
+@end

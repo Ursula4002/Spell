@@ -1,6 +1,8 @@
 import Student from '#models/student'
-import Course from '#models/course'
+import { CourseSchema as Course } from '#database/schema'
 import type { HttpContext } from '@adonisjs/core/http'
+
+Course.table = 'courses'
 
 export default class DashboardController {
   async index({ auth, view }: HttpContext) {
