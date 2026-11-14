@@ -14,6 +14,8 @@ import router from '@adonisjs/core/services/router'
 const StudentsController = () => import('#controllers/students_controller')
 const DashboardController = () => import('#controllers/dashboard_controller')
 const CoursesController = () => import('#controllers/courses_controller')
+const LessonsController = () => import('#controllers/lessons_controller')
+const LessonContentBlocksController = () => import('#controllers/lesson_content_blocks_controller')
 
 router.on('/').render('pages/home').as('home')
 
@@ -43,6 +45,31 @@ router
     router.delete('/dashboard/students/:id', [StudentsController, 'destroy']).as('students.destroy')
     router.get('/dashboard/courses', [CoursesController, 'index']).as('courses')
     router.post('/dashboard/courses', [CoursesController, 'store']).as('courses.store')
+    router.get('/dashboard/courses/:id', [CoursesController, 'show']).as('courses.show')
+    router
+      .get('/dashboard/courses/:id/preview', [CoursesController, 'preview'])
+      .as('courses.preview')
+    router
+      .post('/dashboard/courses/:courseId/lessons', [LessonsController, 'store'])
+      .as('lessons.store')
+    router
+      .post('/dashboard/courses/:courseId/lessons/:lessonId/content', [
+        LessonContentBlocksController,
+        'store',
+      ])
+      .as('lesson_content_blocks.store')
+    router
+      .delete('/dashboard/courses/:courseId/lessons/:lessonId/content/:blockId', [
+        LessonContentBlocksController,
+        'destroy',
+      ])
+      .as('lesson_content_blocks.destroy')
+    router
+      .post('/dashboard/courses/:courseId/lessons/:lessonId/content/:blockId/move/:direction', [
+        LessonContentBlocksController,
+        'move',
+      ])
+      .as('lesson_content_blocks.move')
     router.on('/dashboard/workshops').render('pages/dashboard/workshops').as('workshops')
     router.on('/dashboard/games').render('pages/dashboard/games').as('games')
     router.on('/dashboard/settings').render('pages/dashboard/settings').as('settings')

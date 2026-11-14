@@ -4,9 +4,11 @@
  */
 
 export const controllers = {
+  Courses: () => import('#controllers/courses_controller'),
+  Dashboard: () => import('#controllers/dashboard_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
   Session: () => import('#controllers/session_controller'),
-  Dashboard: () => import('#controllers/dashboard_controller'),
   Students: () => import('#controllers/students_controller'),
-  Courses: () => import('#controllers/courses_controller'),
+  Lessons: () => import('#controllers/lessons_controller'),
+  LessonContentBlocks: () => import('#controllers/lesson_content_blocks_controller'),
 }

@@ -8,16 +8,60 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class CourseSchema extends BaseModel {
-  static $columns = ['createdAt', 'description', 'id', 'teacherId', 'title', 'updatedAt'] as const
+  static $columns = ['createdAt', 'description', 'estimatedMinutes', 'id', 'learningOutcomes', 'teacherId', 'title', 'updatedAt'] as const
   $columns = CourseSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare description: string | null
+  @column()
+  declare estimatedMinutes: number | null
   @column({ isPrimary: true })
   declare id: number
   @column()
+  declare learningOutcomes: string | null
+  @column()
   declare teacherId: number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class LessonContentBlockSchema extends BaseModel {
+  static $columns = ['content', 'createdAt', 'id', 'lessonId', 'sortOrder', 'title', 'type', 'updatedAt'] as const
+  $columns = LessonContentBlockSchema.$columns
+  @column()
+  declare content: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare lessonId: number
+  @column()
+  declare sortOrder: number
+  @column()
+  declare title: string | null
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class LessonSchema extends BaseModel {
+  static $columns = ['courseId', 'createdAt', 'estimatedMinutes', 'id', 'sortOrder', 'title', 'updatedAt'] as const
+  $columns = LessonSchema.$columns
+  @column()
+  declare courseId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare estimatedMinutes: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare sortOrder: number
   @column()
   declare title: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })

@@ -1,6 +1,14 @@
-import Course from '#models/course'
+import {
+  CourseSchema as Course,
+  LessonContentBlockSchema as LessonContentBlock,
+  LessonSchema as Lesson,
+} from '#database/schema'
 import { createCourseValidator } from '#validators/course'
 import type { HttpContext } from '@adonisjs/core/http'
+
+Course.table = 'courses'
+Lesson.table = 'lessons'
+LessonContentBlock.table = 'lesson_content_blocks'
 
 export default class CoursesController {
   async index({ auth, view }: HttpContext) {
@@ -11,13 +19,81 @@ export default class CoursesController {
     return view.render('pages/dashboard/courses', { courses })
   }
 
+  async show({ auth, params, view }: HttpContext) {
+    const course = await Course.query()
+      .where('teacherId', auth.user!.id)
+      .where('id', params.id)
+      .firstOrFail()
+
+    const lessons = await Lesson.query().where('courseId', course.id).orderBy('sortOrder', 'asc')
+    const lessonIds = lessons.map((lesson) => lesson.id)
+    const blocks = lessonIds.length
+      ? await LessonContentBlock.query()
+          .whereIn('lessonId', lessonIds)
+          .orderBy('sortOrder', 'asc')
+      : []
+    const lessonsWithBlocks = lessons.map((lesson) => ({
+      lesson,
+      blocks: blocks
+        .filter((block) => block.lessonId === lesson.id)
+        .map((block) => ({ block, data: JSON.parse(block.content) })),
+    }))
+    const videoCount = blocks.filter((block) => block.type === 'video').length
+    const learningOutcomes = (course.learningOutcomes || '')
+      .split('\n')
+      .map((outcome) => outcome.trim())
+      .filter(Boolean)
+
+    return view.render('pages/dashboard/course', {
+      course,
+      lessons: lessonsWithBlocks,
+      videoCount,
+      learningOutcomes,
+    })
+  }
+
+  async preview({ auth, params, view }: HttpContext) {
+    const course = await Course.query()
+      .where('teacherId', auth.user!.id)
+      .where('id', params.id)
+      .firstOrFail()
+
+    const lessons = await Lesson.query().where('courseId', course.id).orderBy('sortOrder', 'asc')
+    const lessonIds = lessons.map((lesson) => lesson.id)
+    const blocks = lessonIds.length
+      ? await LessonContentBlock.query()
+          .whereIn('lessonId', lessonIds)
+          .orderBy('sortOrder', 'asc')
+      : []
+    const lessonsWithBlocks = lessons.map((lesson) => ({
+      lesson,
+      blocks: blocks
+        .filter((block) => block.lessonId === lesson.id)
+        .map((block) => ({ block, data: JSON.parse(block.content) })),
+    }))
+    const learningOutcomes = (course.learningOutcomes || '')
+      .split('\n')
+      .map((outcome) => outcome.trim())
+      .filter(Boolean)
+
+    return view.render('pages/dashboard/course_preview', {
+      course,
+      lessons: lessonsWithBlocks,
+      videoCount: blocks.filter((block) => block.type === 'video').length,
+      learningOutcomes,
+    })
+  }
+
   async store({ auth, request, response, session }: HttpContext) {
-    const { title, description } = await request.validateUsing(createCourseValidator)
+    const { title, description, learningOutcomes, estimatedMinutes } =
+      await request.validateUsing(createCourseValidator)
 
     await Course.create({
       teacherId: auth.user!.id,
       title,
       description: description || null,
+      learningOutcomes: learningOutcomes || null,
+      estimatedMinutes: estimatedMinutes ? Number(estimatedMinutes) : null,
     })
 
     session.flash('success', 'Course created successfully')
