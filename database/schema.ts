@@ -88,7 +88,7 @@ export class StudentSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'mustChangePassword', 'password', 'role', 'studentId', 'updatedAt'] as const
+  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isOwner', 'mustChangePassword', 'password', 'role', 'studentId', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -98,6 +98,8 @@ export class UserSchema extends BaseModel {
   declare fullName: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare isOwner: boolean
   @column()
   declare mustChangePassword: boolean
   @column({ serializeAs: null })

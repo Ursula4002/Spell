@@ -29,3 +29,8 @@ export const changePasswordValidator = vine.create({
   password: password(),
   passwordConfirmation: password().sameAs('password'),
 })
+
+export const createTeacherValidator = vine.create({
+  fullName: vine.string().trim().minLength(2).maxLength(120),
+  email: email(),
+})

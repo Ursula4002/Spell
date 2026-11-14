@@ -12,6 +12,7 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   declare role: 'teacher' | 'student'
   declare studentId: number | null
   declare mustChangePassword: boolean
+  declare isOwner: boolean
 
   /**
    * Get the user's initials from their full name or email.

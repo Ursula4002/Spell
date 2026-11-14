@@ -11,7 +11,9 @@ export default class RoleMiddleware {
   ) {
     const user = auth.user as User
 
-    if (user.role !== options.role) {
+    const hasRequiredRole = user.role === options.role || (options.role === 'teacher' && user.isOwner)
+
+    if (!hasRequiredRole) {
       return response
         .redirect()
         .toRoute(options.role === 'teacher' ? 'learner.dashboard' : 'dashboard')

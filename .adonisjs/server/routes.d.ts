@@ -32,6 +32,8 @@ export type ScannedRoutes = {
     'workshops': { paramsTuple?: []; params?: {} }
     'games': { paramsTuple?: []; params?: {} }
     'settings': { paramsTuple?: []; params?: {} }
+    'teachers': { paramsTuple?: []; params?: {} }
+    'teachers.store': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'home': { paramsTuple?: []; params?: {} }
@@ -47,6 +49,7 @@ export type ScannedRoutes = {
     'workshops': { paramsTuple?: []; params?: {} }
     'games': { paramsTuple?: []; params?: {} }
     'settings': { paramsTuple?: []; params?: {} }
+    'teachers': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
@@ -62,6 +65,7 @@ export type ScannedRoutes = {
     'workshops': { paramsTuple?: []; params?: {} }
     'games': { paramsTuple?: []; params?: {} }
     'settings': { paramsTuple?: []; params?: {} }
+    'teachers': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'account.password.update': { paramsTuple?: []; params?: {} }
@@ -79,6 +83,7 @@ export type ScannedRoutes = {
     'lessons.store': { paramsTuple: [ParamValue]; params: {'courseId': ParamValue} }
     'lesson_content_blocks.store': { paramsTuple: [ParamValue,ParamValue]; params: {'courseId': ParamValue,'lessonId': ParamValue} }
     'lesson_content_blocks.move': { paramsTuple: [ParamValue,ParamValue,ParamValue,ParamValue]; params: {'courseId': ParamValue,'lessonId': ParamValue,'blockId': ParamValue,'direction': ParamValue} }
+    'teachers.store': { paramsTuple?: []; params?: {} }
   }
   DELETE: {
     'students.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

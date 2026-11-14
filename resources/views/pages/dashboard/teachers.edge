@@ -1,0 +1,65 @@
+@layouts.app({ title: 'Teachers' })
+  @let(temporaryPassword = flashMessages.get('temporaryPassword'))
+
+  <section class="mb-8 max-[680px]:mb-5">
+    <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300 max-[680px]:hidden">Owner workspace</p>
+    <h1 class="text-[clamp(27px,3vw,34px)] font-semibold leading-tight tracking-[-0.045em] max-[680px]:hidden">Teacher accounts</h1>
+    <p class="mt-2 text-sm text-[#6b6f76] max-[680px]:mt-0">Create and manage access for your teaching team.</p>
+  </section>
+
+  @if(temporaryPassword)
+    <section class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900 dark:bg-emerald-950/30" role="status">
+      <h2 class="text-sm font-semibold text-emerald-950 dark:text-emerald-200">Temporary password</h2>
+      <p class="mt-1 text-sm text-emerald-900 dark:text-emerald-300">Share this password with the teacher. They will choose a personal password after signing in.</p>
+      <code class="mt-3 inline-block select-all rounded-lg bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:bg-[#111114] dark:text-slate-100">{{ temporaryPassword }}</code>
+    </section>
+  @end
+
+  <section class="mb-7 rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="add-teacher-heading">
+    <div class="mb-4">
+      <h2 id="add-teacher-heading" class="text-base font-semibold">Add a teacher</h2>
+      <p class="mt-1 text-[13px] text-[#6b6f76]">A temporary password will be created and shown once after submission.</p>
+    </div>
+    @form({ route: 'teachers.store', method: 'POST' })
+      <div class="grid grid-cols-2 items-end gap-3 max-[680px]:grid-cols-1">
+        <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+          Teacher name
+          <input name="fullName" required minlength="2" maxlength="120" autocomplete="name" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="e.g. Alex Morgan" />
+        </label>
+        <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+          Email address
+          <input name="email" type="email" required maxlength="254" autocomplete="email" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none placeholder:text-[#a4a8af] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" placeholder="alex@example.com" />
+        </label>
+      </div>
+      <button type="submit" class="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 dark:focus:ring-offset-[#111114]">
+        @svg('lucide:user-plus', { width: 16, height: 16 })
+        Create teacher account
+      </button>
+    @end
+  </section>
+
+  <section aria-labelledby="teacher-list-heading">
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h2 id="teacher-list-heading" class="text-base font-semibold">Teaching team</h2>
+      <span class="text-xs text-[#6b6f76]">{{ teachers.length }} {{ teachers.length === 1 ? 'teacher' : 'teachers' }}</span>
+    </div>
+    <div class="overflow-hidden rounded-[14px] border border-[#ededee] bg-white dark:border-[#1e1f23] dark:bg-[#111114]">
+      <ul class="divide-y divide-[#ededee] dark:divide-[#1e1f23]">
+        @each(teacher in teachers)
+          <li class="flex min-w-0 items-center gap-3 px-5 py-4 max-[680px]:px-4">
+            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-violet-100 text-sm font-bold text-violet-800 dark:bg-violet-950 dark:text-violet-200" aria-hidden="true">{{ teacher.initials }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-semibold">{{ teacher.fullName || teacher.email }}</span>
+              <span class="mt-0.5 block truncate text-xs text-[#6b6f76]">{{ teacher.email }}</span>
+            </span>
+            @if(teacher.isOwner)
+              <span class="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">Owner</span>
+            @else
+              <span class="shrink-0 rounded-full bg-[#f1f2f4] px-2.5 py-1 text-[11px] font-medium text-[#6b6f76] dark:bg-[#1e1f23]">Teacher</span>
+            @end
+          </li>
+        @end
+      </ul>
+    </div>
+  </section>
+@end
