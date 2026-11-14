@@ -9,6 +9,10 @@ import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
  * through the withAuthFinder mixin.
  */
 export default class User extends compose(UserSchema, withAuthFinder(hash)) {
+  declare role: 'teacher' | 'student'
+  declare studentId: number | null
+  declare mustChangePassword: boolean
+
   /**
    * Get the user's initials from their full name or email.
    * Returns the first letter of first and last name if available,

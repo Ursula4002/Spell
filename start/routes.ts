@@ -16,8 +16,25 @@ const DashboardController = () => import('#controllers/dashboard_controller')
 const CoursesController = () => import('#controllers/courses_controller')
 const LessonsController = () => import('#controllers/lessons_controller')
 const LessonContentBlocksController = () => import('#controllers/lesson_content_blocks_controller')
+const PasswordController = () => import('#controllers/password_controller')
+const LearnerController = () => import('#controllers/learner_controller')
 
 router.on('/').render('pages/home').as('home')
+
+router
+  .group(() => {
+    router.get('/account/password', [PasswordController, 'edit']).as('account.password.edit')
+    router.put('/account/password', [PasswordController, 'update']).as('account.password.update')
+    router.post('logout', [controllers.Session, 'destroy'])
+  })
+  .use(middleware.auth())
+
+router
+  .group(() => {
+    router.get('/learn', [LearnerController, 'index']).as('learner.dashboard')
+  })
+  .use(middleware.auth())
+  .use(middleware.role({ role: 'student' }))
 
 router
   .group(() => {
@@ -35,6 +52,12 @@ router
     router.get('/dashboard/students', [StudentsController, 'index']).as('students')
     router.post('/dashboard/students', [StudentsController, 'store']).as('students.store')
     router.get('/dashboard/students/:id', [StudentsController, 'show']).as('students.show')
+    router
+      .post('/dashboard/students/:id/account', [StudentsController, 'createAccount'])
+      .as('students.account.store')
+    router
+      .post('/dashboard/students/:id/account/password', [StudentsController, 'resetAccountPassword'])
+      .as('students.account.password.reset')
     router.put('/dashboard/students/:id', [StudentsController, 'update']).as('students.update')
     router
       .post('/dashboard/students/:id/archive', [StudentsController, 'archive'])
@@ -73,6 +96,6 @@ router
     router.on('/dashboard/workshops').render('pages/dashboard/workshops').as('workshops')
     router.on('/dashboard/games').render('pages/dashboard/games').as('games')
     router.on('/dashboard/settings').render('pages/dashboard/settings').as('settings')
-    router.post('logout', [controllers.Session, 'destroy'])
   })
   .use(middleware.auth())
+  .use(middleware.role({ role: 'teacher' }))

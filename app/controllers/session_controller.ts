@@ -1,4 +1,5 @@
 import User from '#models/user'
+import Student from '#models/student'
 import { loginValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -18,12 +19,29 @@ export default class SessionController {
   /**
    * Authenticate user credentials and create a new session
    */
-  async store({ request, auth, response }: HttpContext) {
+  async store({ request, auth, response, session }: HttpContext) {
     const { email, password } = await request.validateUsing(loginValidator)
     const user = await User.verifyCredentials(email, password)
 
+    if (user.role === 'student') {
+      const student = user.studentId ? await Student.find(user.studentId) : null
+      if (!student || student.archivedAt) {
+        session.flash('error', 'This student account is currently inactive. Contact your teacher.')
+        return response.redirect().toRoute('session.create')
+      }
+    }
+
     await auth.use('web').login(user)
-    response.redirect().toRoute('dashboard')
+
+    if (user.mustChangePassword) {
+      return response.redirect().toRoute('account.password.edit')
+    }
+
+    if (user.role === 'student') {
+      return response.redirect().toRoute('learner.dashboard')
+    }
+
+    return response.redirect().toRoute('dashboard')
   }
 
   /**
