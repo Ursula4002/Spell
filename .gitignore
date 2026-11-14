@@ -3,6 +3,10 @@ node_modules
 build
 tmp/*
 !tmp/.gitkeep
+.adonisjs/server/controllers.ts
+.adonisjs/server/events.ts
+.adonisjs/server/listeners.ts
+.adonisjs/server/routes.d.ts
 
 # Secrets
 .env
