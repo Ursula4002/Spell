@@ -1,0 +1,53 @@
+@let(title = $props.get('title') ?? 'Sign in')
+@let(lexMessage = $props.get('lexMessage') ?? 'Ready to make English feel a little more magical? Let’s get started.')
+
+<!DOCTYPE html>
+<html lang="en-US" data-theme="{{ request.plainCookie('app_theme', { defaultValue: 'light', encoded: false }) }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title }} · Spell</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+  </head>
+  <body class="min-h-screen bg-[#080d1b] p-3 text-slate-100 sm:p-6 lg:p-10">
+    <main class="mx-auto flex min-h-[calc(100vh-1.5rem)] w-full max-w-6xl items-center justify-center sm:min-h-[calc(100vh-3rem)] lg:min-h-[calc(100vh-5rem)]">
+      <div class="grid w-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#10182b] shadow-2xl shadow-black/40 lg:min-h-[680px] lg:grid-cols-[1fr_0.92fr]">
+        <section class="order-2 flex flex-col bg-[#f8f5ed] px-6 py-7 text-slate-900 dark:bg-[#111827] dark:text-slate-100 sm:px-10 sm:py-9 lg:order-1 lg:px-14 lg:py-12">
+          <header class="mb-10 flex justify-end sm:mb-14">
+            <div class="rounded-full border border-slate-300/80 bg-white/70 p-1 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              @!themeToggle()
+            </div>
+          </header>
+
+          <div class="mx-auto my-auto w-full max-w-md py-4">
+            {{{ await $slots.main() }}}
+          </div>
+
+          <footer class="mt-10 border-t border-slate-200 pt-5 text-center text-xs tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            Fall under the spell of English.
+          </footer>
+        </section>
+
+        <aside class="relative order-1 flex min-h-[220px] items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_20%,#423067_0%,#1d2140_42%,#10182b_78%)] px-5 py-5 sm:min-h-[280px] sm:px-8 lg:order-2 lg:min-h-full lg:px-10 lg:py-12">
+          <div aria-hidden="true" class="absolute inset-0 opacity-50" style="background-image: radial-gradient(#f6c36b 0.7px, transparent 0.7px); background-size: 27px 27px;"></div>
+          <div class="absolute right-8 top-8 text-3xl text-amber-300/80 sm:right-12 sm:top-12" aria-hidden="true">✦</div>
+          <div class="absolute left-8 top-16 text-xl text-amber-200/70 sm:left-14 sm:top-20" aria-hidden="true">✧</div>
+
+          <div class="relative mx-auto flex w-full max-w-md flex-col items-center gap-2 sm:gap-3 lg:gap-4">
+            <img src="/images/auth/spell-logo.png" alt="Spell" class="w-36 mix-blend-screen object-contain sm:w-44 lg:w-52" />
+            <div class="flex w-full items-center justify-center gap-2 sm:gap-5 lg:gap-2">
+            <img src="/images/auth/lex-welcome-pose.png" alt="Lex welcoming you to Spell" class="w-[104px] shrink-0 origin-bottom object-contain drop-shadow-[0_12px_25px_rgba(0,0,0,0.35)] motion-safe:animate-lex-welcome motion-reduce:animate-none sm:w-36 lg:w-48" />
+            <div x-data="{ messageOpen: true }" x-show="messageOpen" x-transition.opacity.duration.300ms class="relative rounded-2xl border border-amber-200/20 bg-[#111a2d]/90 p-3 shadow-xl backdrop-blur sm:p-5 lg:mt-1 lg:max-w-sm">
+              <span class="absolute -left-2 top-7 h-4 w-4 rotate-45 border-b border-l border-amber-200/20 bg-[#111a2d]/90 lg:-top-2 lg:left-1/2 lg:-translate-x-1/2 lg:border-b-0 lg:border-l-0 lg:border-r lg:border-t" aria-hidden="true"></span>
+              <p class="pr-5 text-sm leading-6 text-amber-50 sm:text-base">{{ lexMessage }}</p>
+              <button type="button" x-on:click="messageOpen = false" aria-label="Dismiss Lex's message" class="absolute right-2 top-2 rounded p-1 text-slate-400 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 motion-reduce:transition-none">
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>

@@ -2,6 +2,25 @@
 @source "../views/**/*.edge";
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+@theme {
+  --animate-lex-welcome: lex-welcome 3.2s ease-in-out infinite;
+
+  @keyframes lex-welcome {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+
+    35% {
+      transform: translateY(-7px) rotate(-2deg);
+    }
+
+    65% {
+      transform: translateY(-2px) rotate(1deg);
+    }
+  }
+}
+
 /* ==========================================================================
    AdonisJS Starter Kit
    Tokens are the only thing you need to touch to re-theme.
