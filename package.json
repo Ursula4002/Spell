@@ -9,11 +9,15 @@
   },
   "scripts": {
     "start": "node bin/server.js",
+    "prebuild": "node ace codegen",
     "build": "node ace build",
+    "predev": "node ace codegen",
     "dev": "node ace serve --hmr",
+    "pretest": "node ace codegen",
     "test": "node ace test",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "pretypecheck": "node ace codegen",
     "typecheck": "tsc --noEmit"
   },
   "imports": {
