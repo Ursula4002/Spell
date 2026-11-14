@@ -21,6 +21,14 @@
     </div>
   </section>
 
+  @if(flashMessages?.has('temporaryPassword'))
+    <section class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/30" aria-labelledby="temporary-password-heading">
+      <h2 id="temporary-password-heading" class="text-sm font-semibold text-amber-950 dark:text-amber-100">Share this temporary password</h2>
+      <p class="mt-1 text-xs leading-5 text-amber-900/80 dark:text-amber-200/80">This password is shown only once. Share it with the student through a private channel. They’ll be asked to choose a new password after signing in.</p>
+      <code class="mt-3 inline-flex select-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-semibold text-[#17171a] dark:bg-[#111114] dark:text-[#ededee]">{{ flashMessages.get('temporaryPassword') }}</code>
+    </section>
+  @end
+
   <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
     <div class="space-y-5">
       <section class="rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="student-progress-heading">
@@ -105,6 +113,57 @@
           </div>
         @end
       </dl>
+
+      <div x-data="{ accountCreationOpen: false, passwordResetOpen: false }" class="mt-6 border-t border-[#ededee] pt-5 dark:border-[#1e1f23]">
+        <h3 class="text-sm font-semibold">Student account</h3>
+        @if(studentAccount)
+          <p class="mt-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+            <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            Login account created
+          </p>
+          <p class="mt-1 break-all text-xs text-[#6b6f76]">{{ studentAccount.email }}</p>
+          @if(!student.archivedAt)
+            <button type="button" x-show="!passwordResetOpen" x-on:click="passwordResetOpen = true" x-bind:aria-expanded="passwordResetOpen.toString()" class="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#e2e2e8] px-3 text-xs font-medium text-[#62646b] transition hover:bg-[#f5f5f6] dark:border-[#36363d] dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">
+                @svg('lucide:key-round', { width: 15, height: 15 })
+                Reset temporary password
+            </button>
+            <div x-show="passwordResetOpen" x-cloak class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/20" role="group" aria-label="Confirm password reset">
+              <p class="text-xs leading-5 text-[#494b52] dark:text-[#c4c5cb]">This creates a new temporary password and requires the student to change it at their next sign-in.</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" x-on:click="passwordResetOpen = false" class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-medium text-[#62646b] transition hover:bg-white/70 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">Cancel</button>
+                @form({ route: 'students.account.password.reset', routeParams: { id: student.id }, method: 'POST' })
+                  <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800">
+                    @svg('lucide:key-round', { width: 14, height: 14 })
+                    Generate password
+                  </button>
+                @end
+              </div>
+            </div>
+          @end
+        @elseif(student.archivedAt)
+          <p class="mt-2 text-xs leading-5 text-[#6b6f76]">Restore this student before creating an account.</p>
+        @elseif(student.email)
+          <p class="mt-2 text-xs leading-5 text-[#6b6f76]">Create a login so this student can access Spell.</p>
+          <button type="button" x-show="!accountCreationOpen" x-on:click="accountCreationOpen = true" x-bind:aria-expanded="accountCreationOpen.toString()" class="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800">
+              @svg('lucide:user-round-plus', { width: 15, height: 15 })
+              Create login account
+          </button>
+          <div x-show="accountCreationOpen" x-cloak class="mt-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-900 dark:bg-violet-950/20" role="group" aria-label="Confirm account creation">
+            <p class="text-xs leading-5 text-[#494b52] dark:text-[#c4c5ca]">A temporary password will be generated and shown here once. You’ll need to share it with the student.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" x-on:click="accountCreationOpen = false" class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-medium text-[#62646b] transition hover:bg-white/70 dark:text-[#c4c6ca] dark:hover:bg-[#1e1f23]">Cancel</button>
+              @form({ route: 'students.account.store', routeParams: { id: student.id }, method: 'POST' })
+                <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800">
+                  @svg('lucide:user-round-plus', { width: 14, height: 14 })
+                  Confirm and create
+                </button>
+              @end
+            </div>
+          </div>
+        @else
+          <p class="mt-2 text-xs leading-5 text-[#6b6f76]">Add an email address to this student profile before creating a login account.</p>
+        @end
+      </div>
 
       <div class="mt-6 border-t border-[#ededee] pt-5 dark:border-[#1e1f23]">
         @if(student.archivedAt)
