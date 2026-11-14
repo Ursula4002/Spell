@@ -38,9 +38,6 @@ router
 
 router
   .group(() => {
-    router.get('signup', [controllers.NewAccount, 'create'])
-    router.post('signup', [controllers.NewAccount, 'store'])
-
     router.get('login', [controllers.Session, 'create'])
     router.post('login', [controllers.Session, 'store'])
   })
@@ -56,7 +53,10 @@ router
       .post('/dashboard/students/:id/account', [StudentsController, 'createAccount'])
       .as('students.account.store')
     router
-      .post('/dashboard/students/:id/account/password', [StudentsController, 'resetAccountPassword'])
+      .post('/dashboard/students/:id/account/password', [
+        StudentsController,
+        'resetAccountPassword',
+      ])
       .as('students.account.password.reset')
     router.put('/dashboard/students/:id', [StudentsController, 'update']).as('students.update')
     router
