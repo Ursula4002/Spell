@@ -12,6 +12,7 @@ import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
 
 const StudentsController = () => import('#controllers/students_controller')
+const TeachersController = () => import('#controllers/teachers_controller')
 const DashboardController = () => import('#controllers/dashboard_controller')
 const CoursesController = () => import('#controllers/courses_controller')
 const LessonsController = () => import('#controllers/lessons_controller')
@@ -99,3 +100,12 @@ router
   })
   .use(middleware.auth())
   .use(middleware.role({ role: 'teacher' }))
+
+router
+  .group(() => {
+    router.get('/dashboard/teachers', [TeachersController, 'index']).as('teachers')
+    router.post('/dashboard/teachers', [TeachersController, 'store']).as('teachers.store')
+  })
+  .use(middleware.auth())
+  .use(middleware.role({ role: 'teacher' }))
+  .use(middleware.owner())
