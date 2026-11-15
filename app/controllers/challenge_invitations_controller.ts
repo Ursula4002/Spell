@@ -1,9 +1,10 @@
 import Student from '#models/student'
-import User from '#models/user'
+import type User from '#models/user'
 import { createChallengeValidator, submitChallengeValidator } from '#validators/challenge'
 import {
   challengeGameNames,
   createChallengeSnapshot,
+  getPlayedContentIds,
   getPublicChallengeRounds,
   scoreChallenge,
   type ChallengeGameType,
@@ -46,6 +47,7 @@ export default class ChallengeInvitationsController {
         'challenges.created_at as createdAt',
         'challenges.challenger_student_id as challengerStudentId',
         'challenges.opponent_student_id as opponentStudentId',
+        'challenges.challenge_data as challengeData',
         'challengers.full_name as challengerName',
         'opponents.full_name as opponentName'
       )
@@ -58,7 +60,11 @@ export default class ChallengeInvitationsController {
       .where('challenges.opponent_student_id', student.id)
       .where('challenges.status', 'pending')
       .whereNull('challenges.recipient_notified_at')
-      .select('challenges.id', 'challenges.game_type as gameType', 'challengers.full_name as challengerName')
+      .select(
+        'challenges.id',
+        'challenges.game_type as gameType',
+        'challengers.full_name as challengerName'
+      )
       .orderBy('challenges.created_at', 'asc')
 
     let challengeInvitationMessage: string | null = null
@@ -94,13 +100,12 @@ export default class ChallengeInvitationsController {
           : invitation.challengerName,
       direction: invitation.opponentStudentId === student.id ? 'incoming' : 'outgoing',
       gameName: challengeGameNames[invitation.gameType as ChallengeGameType],
+      totalRounds: (JSON.parse(invitation.challengeData) as { rounds: unknown[] }).rounds.length,
       myAttempt: attempts.find(
-        (attempt) =>
-          attempt.challengeId === invitation.id && attempt.studentId === student.id
+        (attempt) => attempt.challengeId === invitation.id && attempt.studentId === student.id
       ),
       opponentAttempt: attempts.find(
-        (attempt) =>
-          attempt.challengeId === invitation.id && attempt.studentId !== student.id
+        (attempt) => attempt.challengeId === invitation.id && attempt.studentId !== student.id
       ),
     }))
     const pendingCount = invitations.filter(
@@ -144,8 +149,32 @@ export default class ChallengeInvitationsController {
       return response.redirect().toRoute('learner.challenges.index')
     }
 
+    const studentIds = [student.id, opponent.id]
+    const playedChallenges = await db
+      .from('challenge_invitations')
+      .where('game_type', gameType)
+      .whereIn('status', ['pending', 'accepted', 'completed'])
+      .where((query) =>
+        query
+          .whereIn('challenger_student_id', studentIds)
+          .orWhereIn('opponent_student_id', studentIds)
+      )
+      .select('challenge_data as challengeData')
+    const playedIds = getPlayedContentIds(
+      gameType,
+      playedChallenges.map((challenge) => challenge.challengeData)
+    )
+    const snapshot = createChallengeSnapshot(gameType, playedIds)
+
+    if (!snapshot) {
+      session.flash(
+        'error',
+        'All rounds in this collection have already been used or reserved in another invitation. Lex is preparing more!'
+      )
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
     const now = DateTime.now().toSQL()!
-    const snapshot = createChallengeSnapshot(gameType)
     const [created] = await db
       .table('challenge_invitations')
       .insert({
@@ -173,9 +202,7 @@ export default class ChallengeInvitationsController {
       .from('challenge_invitations')
       .where('id', params.id)
       .where((query) =>
-        query
-          .where('challenger_student_id', student.id)
-          .orWhere('opponent_student_id', student.id)
+        query.where('challenger_student_id', student.id).orWhere('opponent_student_id', student.id)
       )
       .first()
 
@@ -198,7 +225,9 @@ export default class ChallengeInvitationsController {
     const gameType = challenge.game_type as ChallengeGameType
     const myAttempt = attempts.find((attempt) => attempt.studentId === student.id)
     const allPlayersFinished = attempts.length === 2
-    const snapshot = JSON.parse(challenge.challenge_data) as ReturnType<typeof createChallengeSnapshot>
+    const snapshot = JSON.parse(challenge.challenge_data) as NonNullable<
+      ReturnType<typeof createChallengeSnapshot>
+    >
     let winnerName: string | null = null
 
     if (allPlayersFinished) {
@@ -218,6 +247,7 @@ export default class ChallengeInvitationsController {
       answerKey: allPlayersFinished
         ? snapshot.rounds.map((round, index) => ({ answer: round.answer, number: index + 1 }))
         : [],
+      totalRounds: snapshot.rounds.length,
       gameName: challengeGameNames[gameType],
       rounds: getPublicChallengeRounds(gameType, challenge.challenge_data).map((round, index) => ({
         ...round,
@@ -303,7 +333,9 @@ export default class ChallengeInvitationsController {
     }
 
     const { answers } = await request.validateUsing(submitChallengeValidator)
-    const snapshot = JSON.parse(challenge.challenge_data) as ReturnType<typeof createChallengeSnapshot>
+    const snapshot = JSON.parse(challenge.challenge_data) as NonNullable<
+      ReturnType<typeof createChallengeSnapshot>
+    >
 
     if (answers.length !== snapshot.rounds.length) {
       session.flash('error', 'Answer every round before submitting your challenge.')

@@ -37,7 +37,7 @@
           @if(challenge.status === 'pending')
             {{ isOpponent ? 'The invitation is waiting for your response.' : 'Your classmate has not responded yet.' }}
           @elseif(challenge.status === 'accepted')
-            Take the same five-round challenge and compare your scores.
+            Take the same {{ totalRounds }}-round challenge and compare your scores.
           @elseif(challenge.status === 'completed')
             Both players have submitted their answers.
           @elseif(challenge.status === 'declined')
@@ -79,7 +79,7 @@
           @each(attempt in attempts)
             <div class="rounded-2xl border border-[#e8e8ec] bg-white p-5 dark:border-[#222228] dark:bg-[#111114]">
               <p class="text-xs font-medium text-[#6b6f76] dark:text-[#a8a9b0]">{{ attempt.studentName }}</p>
-              <p class="mt-1 text-2xl font-bold">{{ attempt.score }}<span class="text-sm font-medium text-[#8b8e95]"> / 5</span></p>
+              <p class="mt-1 text-2xl font-bold">{{ attempt.score }}<span class="text-sm font-medium text-[#8b8e95]"> / {{ totalRounds }}</span></p>
               <p class="mt-1 text-xs {{ attempt.studentId === student.id ? 'text-emerald-700 dark:text-emerald-300' : 'text-[#777980] dark:text-[#92939b]' }}">{{ attempt.studentId === student.id ? 'Your score' : 'Classmate’s score' }}</p>
             </div>
           @end
@@ -108,7 +108,7 @@
         @elseif(!myAttempt)
           <section class="mt-6 overflow-hidden rounded-2xl border border-[#e8e8ec] bg-white shadow-sm dark:border-[#222228] dark:bg-[#111114]" aria-labelledby="play-game-heading">
             <div class="border-b border-[#ededf0] px-5 py-5 dark:border-[#29292f] sm:px-7">
-              <h2 id="play-game-heading" class="text-lg font-bold">Your five rounds</h2>
+              <h2 id="play-game-heading" class="text-lg font-bold">Your {{ totalRounds }} {{ totalRounds === 1 ? 'round' : 'rounds' }}</h2>
               <p class="mt-1 text-sm text-[#62646b] dark:text-[#a8a9b0]">Take your time; your classmate’s score stays hidden until both of you finish.</p>
             </div>
             <div x-data="{ guideOpen: true }" class="border-b border-violet-100 bg-violet-50/60 px-5 py-4 dark:border-violet-950 dark:bg-violet-950/20 sm:px-7" x-show="guideOpen" x-transition.opacity.duration.200ms>
