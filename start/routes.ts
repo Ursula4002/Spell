@@ -20,7 +20,17 @@ const LessonContentBlocksController = () => import('#controllers/lesson_content_
 const PasswordController = () => import('#controllers/password_controller')
 const LearnerController = () => import('#controllers/learner_controller')
 
-router.on('/').render('pages/home').as('home')
+router
+  .get('/', async ({ auth, response }) => {
+    const user = auth.user
+
+    if (!user) {
+      return response.redirect().toRoute('session.create')
+    }
+
+    return response.redirect().toRoute(user.role === 'student' ? 'learner.dashboard' : 'dashboard')
+  })
+  .as('home')
 
 router
   .group(() => {
@@ -71,6 +81,9 @@ router
     router.post('/dashboard/courses', [CoursesController, 'store']).as('courses.store')
     router.get('/dashboard/courses/:id', [CoursesController, 'show']).as('courses.show')
     router
+      .put('/dashboard/courses/:id/assignments', [CoursesController, 'updateAssignments'])
+      .as('courses.assignments.update')
+    router
       .get('/dashboard/courses/:id/preview', [CoursesController, 'preview'])
       .as('courses.preview')
     router
@@ -105,6 +118,26 @@ router
   .group(() => {
     router.get('/dashboard/teachers', [TeachersController, 'index']).as('teachers')
     router.post('/dashboard/teachers', [TeachersController, 'store']).as('teachers.store')
+    router.get('/dashboard/teachers/:id', [TeachersController, 'show']).as('teachers.show')
+    router.put('/dashboard/teachers/:id', [TeachersController, 'update']).as('teachers.update')
+    router
+      .post('/dashboard/teachers/:id/account/password', [
+        TeachersController,
+        'resetAccountPassword',
+      ])
+      .as('teachers.account.password.reset')
+    router
+      .post('/dashboard/teachers/:id/archive', [TeachersController, 'archive'])
+      .as('teachers.archive')
+    router
+      .post('/dashboard/teachers/:id/restore', [TeachersController, 'restore'])
+      .as('teachers.restore')
+    router
+      .delete('/dashboard/teachers/:id', [TeachersController, 'destroy'])
+      .as('teachers.destroy')
+    router
+      .post('/dashboard/teachers/:id/convert-to-student', [TeachersController, 'convertToStudent'])
+      .as('teachers.convert_to_student')
   })
   .use(middleware.auth())
   .use(middleware.role({ role: 'teacher' }))

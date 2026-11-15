@@ -7,6 +7,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   </head>
   <body class="min-h-dvh bg-[#f7f7f9] text-[#17171a] dark:bg-[#08080a] dark:text-[#ededee]">
+    @include('partials/flash_alerts')
     <header class="border-b border-[#e8e8ec] bg-white dark:border-[#222228] dark:bg-[#111114]">
       <div class="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-4 px-5 sm:px-8">
         <a href="/learn" class="flex items-center gap-2 text-xl font-extrabold tracking-tight">spell<span class="text-violet-700">.</span></a>
@@ -21,13 +22,50 @@
     <main class="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
       <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">My learning</p>
       <h1 class="mt-2 text-3xl font-bold tracking-tight">Welcome, {{ student.fullName }}</h1>
-      <section class="mt-8 rounded-2xl border border-dashed border-[#d4d4db] bg-white p-7 dark:border-[#36363d] dark:bg-[#111114] sm:p-10">
-        <span class="grid size-12 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
-          @svg('lucide:book-open-check', { width: 22, height: 22 })
-        </span>
-        <h2 class="mt-5 text-lg font-semibold">Your courses will appear here</h2>
-        <p class="mt-2 max-w-[58ch] text-sm leading-6 text-[#62646b] dark:text-[#a8a9b0]">Your teacher will share courses with you here. Once a course is assigned, you’ll be able to open its lessons and continue learning at your own pace.</p>
-      </section>
+      @if(courses && courses.length)
+        <section class="mt-8" aria-labelledby="assigned-courses-heading">
+          <div class="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2 id="assigned-courses-heading" class="text-lg font-semibold">Your courses</h2>
+              <p class="mt-1 text-sm text-[#62646b] dark:text-[#a8a9b0]">Courses shared with you by your teacher.</p>
+            </div>
+            <span class="text-xs text-[#62646b] dark:text-[#a8a9b0]">{{ courses.length }} {{ courses.length === 1 ? 'course' : 'courses' }}</span>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            @each(course in courses)
+              <article class="flex min-h-44 flex-col rounded-2xl border border-[#e8e8ec] bg-white p-5 dark:border-[#222228] dark:bg-[#111114]">
+                <span class="grid size-10 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+                  @svg('lucide:book-open-check', { width: 19, height: 19 })
+                </span>
+                <h3 class="mt-4 break-words text-base font-semibold">{{ course.title }}</h3>
+                @if(course.description)
+                  <p class="mt-2 line-clamp-3 text-sm leading-6 text-[#62646b] dark:text-[#a8a9b0]">{{ course.description }}</p>
+                @end
+                <div class="mt-auto flex flex-wrap items-center gap-2 pt-4 text-xs text-[#62646b] dark:text-[#a8a9b0]">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-[#f1f2f4] px-2.5 py-1.5 dark:bg-[#1e1f23]">
+                    @svg('lucide:calendar-check', { width: 14, height: 14 })
+                    Assigned {{ course.assignedAt }}
+                  </span>
+                  @if(course.estimatedMinutes)
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-[#f1f2f4] px-2.5 py-1.5 dark:bg-[#1e1f23]">
+                      @svg('lucide:clock-3', { width: 14, height: 14 })
+                      {{ course.estimatedMinutes }} min
+                    </span>
+                  @end
+                </div>
+              </article>
+            @end
+          </div>
+        </section>
+      @else
+        <section class="mt-8 rounded-2xl border border-dashed border-[#d4d4db] bg-white p-7 dark:border-[#36363d] dark:bg-[#111114] sm:p-10">
+          <span class="grid size-12 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+            @svg('lucide:book-open-check', { width: 22, height: 22 })
+          </span>
+          <h2 class="mt-5 text-lg font-semibold">Your courses will appear here</h2>
+          <p class="mt-2 max-w-[58ch] text-sm leading-6 text-[#62646b] dark:text-[#a8a9b0]">Your teacher hasn’t assigned a course yet. Check back here when a new course is shared with you.</p>
+        </section>
+      @end
     </main>
   </body>
 </html>

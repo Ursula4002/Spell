@@ -1,0 +1,210 @@
+@layouts.app({ title: 'Teacher profile' })
+  <section class="mb-7">
+    <a href="/dashboard/teachers" class="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs font-medium text-[#6b6f76] transition hover:bg-[#f0eff4] hover:text-[#0a0a0b] dark:hover:bg-[#1e1f23] dark:hover:text-[#ededee]">
+      @svg('lucide:arrow-left', { width: 16, height: 16 })
+      Back to teachers
+    </a>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-violet-100 text-sm font-bold text-violet-800 dark:bg-violet-950 dark:text-violet-200" aria-hidden="true">{{ teacher.initials }}</span>
+        <div class="min-w-0">
+          <p class="mb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300 max-[680px]:hidden">Teacher profile</p>
+          <h1 class="break-words text-2xl font-semibold tracking-tight">{{ teacher.fullName || teacher.email }}</h1>
+          <p class="mt-1 break-all text-sm text-[#6b6f76]">{{ teacher.email }}</p>
+        </div>
+      </div>
+      @if(isArchived)
+        <span class="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-200"><span class="size-2 rounded-full bg-amber-500" aria-hidden="true"></span>Archived · Sign-in disabled</span>
+      @elseif(teacher.mustChangePassword)
+        <span class="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-200"><span class="size-2 rounded-full bg-amber-500" aria-hidden="true"></span>Password setup required</span>
+      @else
+        <span class="inline-flex shrink-0 items-center gap-2 text-xs font-medium text-[#4b5563] dark:text-[#c4c6ca]"><span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>Active teacher</span>
+      @end
+    </div>
+  </section>
+
+  @if(!isArchived && temporaryPassword)
+    <section class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/30" aria-labelledby="temporary-password-heading">
+      <h2 id="temporary-password-heading" class="text-sm font-semibold text-amber-950 dark:text-amber-100">Share this temporary password</h2>
+      <p class="mt-1 text-xs leading-5 text-amber-900/80 dark:text-amber-200/80">This password is shown only once. Share it with the teacher through a private channel. They’ll be asked to choose a new password after signing in.</p>
+      <div x-data="copyText" class="mt-3 flex flex-wrap items-center gap-2">
+        <code x-ref="temporaryPassword" class="select-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-semibold text-[#17171a] dark:bg-[#111114] dark:text-[#ededee]">{{ temporaryPassword }}</code>
+        <button type="button" x-on:click="copy($refs.temporaryPassword.textContent)" x-bind:aria-label="copied ? 'Temporary password copied' : 'Copy temporary password'" x-bind:title="copied ? 'Copied' : 'Copy password'" class="grid size-9 place-items-center rounded-lg border border-amber-300 bg-white text-amber-900 transition hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-800 dark:bg-[#111114] dark:text-amber-200 dark:hover:bg-amber-950">
+          <span x-show="!copied && !copyFailed">@svg('lucide:copy', { width: 16, height: 16 })</span>
+          <span x-cloak x-show="copied">@svg('lucide:check', { width: 16, height: 16 })</span>
+          <span x-cloak x-show="copyFailed">@svg('lucide:triangle-alert', { width: 16, height: 16 })</span>
+        </button>
+        <span class="sr-only" aria-live="polite" x-text="copied ? 'Temporary password copied.' : (copyFailed ? 'Could not copy the password.' : '')"></span>
+      </div>
+    </section>
+  @end
+
+  <section class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Teacher overview">
+    <article class="rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+      <p class="text-xs font-medium text-[#6b6f76]">Students managed</p>
+      <p class="mt-2 text-2xl font-semibold tracking-tight">{{ studentCount }}</p>
+    </article>
+    <article class="rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+      <p class="text-xs font-medium text-[#6b6f76]">Courses created</p>
+      <p class="mt-2 text-2xl font-semibold tracking-tight">{{ courseCount }}</p>
+    </article>
+    <article class="rounded-[14px] border border-[#ededee] bg-white p-5 dark:border-[#1e1f23] dark:bg-[#111114]">
+      <p class="text-xs font-medium text-[#6b6f76]">Account created</p>
+      <p class="mt-2 text-sm font-semibold">{{ teacher.createdAt.toFormat('LLL d, yyyy') }}</p>
+    </article>
+  </section>
+
+  <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <section x-data="{ editing: false }" class="rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="teacher-details-heading">
+      <div class="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h2 id="teacher-details-heading" class="text-base font-semibold">Teacher details</h2>
+          <p class="mt-1 text-[13px] text-[#6b6f76]">Profile information</p>
+        </div>
+        <button type="button" x-show="!editing" x-on:click="editing = true" aria-label="Edit teacher details" title="Edit teacher details" class="grid size-9 shrink-0 place-items-center rounded-lg border border-[#ededee] text-[#6b6f76] transition hover:bg-[#f5f5f6] hover:text-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 dark:border-[#2c2e33] dark:hover:bg-[#1e1f23] dark:hover:text-violet-300">
+          @svg('lucide:pencil', { width: 16, height: 16 })
+        </button>
+      </div>
+
+      <dl x-show="!editing" x-cloak class="grid grid-cols-2 gap-x-6 gap-y-5 max-[680px]:grid-cols-1">
+        <div class="min-w-0">
+          <dt class="text-xs font-medium text-[#6b6f76]">Teacher name</dt>
+          <dd class="mt-1.5 break-words text-sm font-medium">{{ teacher.fullName || 'No name set' }}</dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="text-xs font-medium text-[#6b6f76]">Email address</dt>
+          <dd class="mt-1.5 break-all text-sm font-medium">{{ teacher.email }}</dd>
+        </div>
+      </dl>
+
+      @form({ route: 'teachers.update', routeParams: { id: teacher.id }, method: 'PUT', 'x-show': 'editing', 'x-cloak': true })
+        <div class="grid grid-cols-2 gap-3 max-[680px]:grid-cols-1">
+          <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+            Teacher name
+            <input name="fullName" required minlength="2" maxlength="120" autocomplete="name" value="{{ teacher.fullName || '' }}" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" />
+          </label>
+          <label class="flex flex-col gap-1.5 text-xs font-medium text-[#45474c] dark:text-[#c4c6ca]">
+            Email address
+            <input name="email" type="email" required maxlength="254" autocomplete="email" value="{{ teacher.email }}" class="min-h-10 rounded-lg border border-[#dddfe2] bg-white px-3 text-sm text-[#0a0a0b] outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#2c2e33] dark:bg-[#0b0b0d] dark:text-[#ededee]" />
+          </label>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800">
+            @svg('lucide:check', { width: 15, height: 15 })
+            Save changes
+          </button>
+          <button type="button" x-on:click="editing = false" class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-medium text-[#6b6f76] transition hover:bg-[#f1f2f4] dark:hover:bg-[#1e1f23]">Cancel</button>
+        </div>
+      @end
+    </section>
+
+    <section x-data="{ resetOpen: false }" class="rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="teacher-access-heading">
+      <div class="flex items-start gap-3">
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+          @svg('lucide:shield-check', { width: 17, height: 17 })
+        </span>
+        <div class="min-w-0">
+          <h2 id="teacher-access-heading" class="text-base font-semibold">Login access</h2>
+          <p class="mt-1 text-[13px] leading-5 text-[#6b6f76]">{{ teacher.mustChangePassword ? 'The teacher needs to choose a personal password.' : 'The teacher has set a personal password.' }}</p>
+        </div>
+      </div>
+      @if(!isArchived)
+      <button type="button" x-show="!resetOpen" x-on:click="resetOpen = true" class="mt-4 inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#dddfe2] px-3 text-xs font-semibold text-[#45474c] transition hover:bg-[#f5f5f6] focus:outline-none focus:ring-2 focus:ring-violet-500 dark:border-[#2c2e33] dark:text-[#c4c6ca] dark:hover:bg-[#1e1f23]">
+        @svg('lucide:key-round', { width: 15, height: 15 })
+        Reset password
+      </button>
+      <div x-show="resetOpen" x-cloak class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/20" role="group" aria-label="Confirm password reset">
+        <p class="text-xs leading-5 text-[#494b52] dark:text-[#c4c5cb]">This creates a new temporary password. The teacher will choose a new personal password at their next sign-in.</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" x-on:click="resetOpen = false" class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-medium text-[#62646b] transition hover:bg-white/70 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">Cancel</button>
+          @form({ route: 'teachers.account.password.reset', routeParams: { id: teacher.id }, method: 'POST', class: 'inline-flex' })
+            <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800">
+              @svg('lucide:key-round', { width: 14, height: 14 })
+              Confirm reset
+            </button>
+          @end
+        </div>
+      </div>
+      @end
+    </section>
+  </div>
+
+  <section x-data="{ archiveOpen: false, deleteOpen: false, convertOpen: false }" class="mt-5 rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="teacher-account-actions-heading">
+    <div class="mb-4">
+      <h2 id="teacher-account-actions-heading" class="text-base font-semibold">Account actions</h2>
+      <p class="mt-1 text-[13px] text-[#6b6f76]">Manage this teacher’s access and account type.</p>
+    </div>
+
+    @if(isArchived)
+      <div class="flex flex-wrap gap-2">
+        @form({ route: 'teachers.restore', routeParams: { id: teacher.id }, method: 'POST', class: 'inline-flex' })
+          <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800">
+            @svg('lucide:archive-restore', { width: 15, height: 15 })
+            Restore teacher
+          </button>
+        @end
+        <button type="button" x-on:click="deleteOpen = true" class="inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium text-red-700 transition hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/30">
+          @svg('lucide:trash-2', { width: 15, height: 15 })
+          Delete permanently
+        </button>
+      </div>
+    @else
+      <div class="flex flex-wrap gap-2">
+        <button type="button" x-on:click="archiveOpen = true" class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#dddfe2] px-3 text-xs font-semibold text-[#45474c] transition hover:bg-[#f5f5f6] dark:border-[#2c2e33] dark:text-[#c4c6ca] dark:hover:bg-[#1e1f23]">
+          @svg('lucide:archive', { width: 15, height: 15 })
+          Archive teacher
+        </button>
+        <button type="button" x-on:click="convertOpen = true" class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-violet-200 px-3 text-xs font-semibold text-violet-800 transition hover:bg-violet-50 dark:border-violet-900 dark:text-violet-300 dark:hover:bg-violet-950/30">
+          @svg('lucide:user-round', { width: 15, height: 15 })
+          Convert to student
+        </button>
+        <button type="button" x-on:click="deleteOpen = true" class="inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium text-red-700 transition hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/30">
+          @svg('lucide:trash-2', { width: 15, height: 15 })
+          Delete permanently
+        </button>
+      </div>
+    @end
+
+    <div x-show="archiveOpen" x-cloak class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/20" role="group" aria-label="Confirm teacher archive">
+      <p class="text-sm font-semibold text-amber-950 dark:text-amber-100">Archive this teacher?</p>
+      <p class="mt-1 text-xs leading-5 text-amber-900/80 dark:text-amber-200/80">They will lose access and won’t be able to sign in. Their students and courses stay in the database. You can restore the account later.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" x-on:click="archiveOpen = false" class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-medium text-[#62646b] hover:bg-white/70 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">Cancel</button>
+        @form({ route: 'teachers.archive', routeParams: { id: teacher.id }, method: 'POST', class: 'inline-flex' })
+          <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-amber-700 px-3 text-xs font-semibold text-white transition hover:bg-amber-800">
+            @svg('lucide:archive', { width: 14, height: 14 })
+            Confirm archive
+          </button>
+        @end
+      </div>
+    </div>
+
+    <div x-show="convertOpen" x-cloak class="mt-4 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/20" role="group" aria-label="Confirm conversion to student">
+      <p class="text-sm font-semibold text-violet-950 dark:text-violet-100">Convert this account to a student?</p>
+      <p class="mt-1 text-xs leading-5 text-violet-900/80 dark:text-violet-200/80">The same email and password are kept. A student profile will be created under your owner account, and this teacher’s learners and courses will be transferred to your workspace.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" x-on:click="convertOpen = false" class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-medium text-[#62646b] hover:bg-white/70 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">Cancel</button>
+        @form({ route: 'teachers.convert_to_student', routeParams: { id: teacher.id }, method: 'POST', class: 'inline-flex' })
+          <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white transition hover:bg-violet-800">
+            @svg('lucide:user-round', { width: 14, height: 14 })
+            Confirm conversion
+          </button>
+        @end
+      </div>
+    </div>
+
+    <div x-show="deleteOpen" x-cloak class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/20" role="group" aria-label="Confirm permanent teacher deletion">
+      <p class="text-sm font-semibold text-red-950 dark:text-red-100">Permanently delete this teacher?</p>
+      <p class="mt-1 text-xs leading-5 text-red-900/80 dark:text-red-200/80">This also permanently deletes the students and student logins they manage, plus their courses, lessons, and course content. This cannot be undone.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" x-on:click="deleteOpen = false" class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-medium text-[#62646b] hover:bg-white/70 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">Cancel</button>
+        @form({ route: 'teachers.destroy', routeParams: { id: teacher.id }, method: 'DELETE', class: 'inline-flex' })
+          <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-red-700 px-3 text-xs font-semibold text-white transition hover:bg-red-800">
+            @svg('lucide:trash-2', { width: 14, height: 14 })
+            Delete teacher and data
+          </button>
+        @end
+      </div>
+    </div>
+  </section>
+@end

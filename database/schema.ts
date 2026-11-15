@@ -7,6 +7,23 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class CourseStudentAssignmentSchema extends BaseModel {
+  static $columns = ['assignedAt', 'courseId', 'createdAt', 'id', 'studentId', 'updatedAt'] as const
+  $columns = CourseStudentAssignmentSchema.$columns
+  @column.dateTime()
+  declare assignedAt: DateTime
+  @column()
+  declare courseId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare studentId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class CourseSchema extends BaseModel {
   static $columns = ['createdAt', 'description', 'estimatedMinutes', 'id', 'learningOutcomes', 'teacherId', 'title', 'updatedAt'] as const
   $columns = CourseSchema.$columns
@@ -88,8 +105,10 @@ export class StudentSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'isOwner', 'mustChangePassword', 'password', 'role', 'studentId', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'createdAt', 'email', 'fullName', 'id', 'isOwner', 'mustChangePassword', 'password', 'role', 'studentId', 'updatedAt'] as const
   $columns = UserSchema.$columns
+  @column.dateTime()
+  declare archivedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()

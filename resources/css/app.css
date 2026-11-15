@@ -21,10 +21,7 @@
   }
 }
 
-/* ==========================================================================
-   AdonisJS Starter Kit
-   Tokens are the only thing you need to touch to re-theme.
-   ========================================================================== */
+/* Spell theme tokens */
 
 :root {
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -856,6 +853,86 @@ input {
   z-index: 50;
   pointer-events: none;
 }
+.auth-welcome-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, calc(100% - 28px));
+  padding: 12px 14px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  box-shadow: 0 14px 42px -18px rgba(10, 10, 11, 0.45);
+  pointer-events: auto;
+}
+:root[data-theme='dark'] .auth-welcome-toast {
+  border-color: #363944;
+  background: #151c2d;
+}
+.auth-welcome-toast__lex {
+  width: 48px;
+  height: 52px;
+  flex: none;
+  object-fit: contain;
+}
+.auth-welcome-toast__title {
+  margin: 0;
+  color: #6d28d9;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+:root[data-theme='dark'] .auth-welcome-toast__title {
+  color: #c4b5fd;
+}
+.auth-welcome-toast__message {
+  margin: 3px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.auth-welcome-toast__close {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.auth-welcome-toast__close:hover {
+  color: var(--ink);
+  background: rgba(127, 127, 127, 0.12);
+}
+.auth-confetti {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.auth-confetti__piece {
+  position: absolute;
+  top: -18px;
+  left: var(--x);
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  opacity: 0.95;
+  animation: spell-confetti-fall 1.9s cubic-bezier(0.2, 0.65, 0.3, 1) var(--delay) forwards;
+}
+@keyframes spell-confetti-fall {
+  to {
+    transform: translate3d(var(--drift), 105vh, 0) rotate(var(--rotation));
+    opacity: 0;
+  }
+}
 .alert {
   display: flex;
   flex-direction: row;
@@ -931,6 +1008,12 @@ input {
   }
   .pc-lead {
     font-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-confetti {
+    display: none;
   }
 }
 @media (max-width: 720px) {

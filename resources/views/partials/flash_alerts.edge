@@ -1,4 +1,21 @@
 <div class="flash-container">
+  @if(flashMessages?.has('authWelcome'))
+    @let(authStage = flashMessages.get('authStage', 'signed-in'))
+    <div class="auth-welcome-toast" role="status" aria-live="polite" data-auth-stage="{{ authStage }}" x-data="authWelcomeToast" x-show="visible" x-transition.opacity.duration.300ms x-cloak>
+      <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="auth-welcome-toast__lex motion-safe:animate-lex-welcome motion-reduce:animate-none" />
+      <div class="min-w-0 flex-1">
+        @if(authStage === 'first-login')
+          <p class="auth-welcome-toast__title">First step with Lex</p>
+        @elseif(authStage === 'password-changed')
+          <p class="auth-welcome-toast__title">Password updated!</p>
+        @else
+          <p class="auth-welcome-toast__title">Lex says hello!</p>
+        @end
+        <p class="auth-welcome-toast__message">{{ flashMessages.get('authWelcome') }}</p>
+      </div>
+      <button type="button" x-on:click="dismiss()" aria-label="Dismiss welcome message" class="auth-welcome-toast__close">×</button>
+    </div>
+  @end
   @if(flashMessages?.has('error'))
     @alert.root({ variant: 'destructive', autoDismiss: true })
       @!alert.title({ text: flashMessages.get('error') })

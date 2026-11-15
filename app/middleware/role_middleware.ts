@@ -11,6 +11,12 @@ export default class RoleMiddleware {
   ) {
     const user = auth.user as User
 
+    if (user.archivedAt) {
+      await auth.use('web').logout()
+      session.flash('error', 'This account is archived. Contact the owner to restore access.')
+      return response.redirect().toRoute('session.create')
+    }
+
     const hasRequiredRole = user.role === options.role || (options.role === 'teacher' && user.isOwner)
 
     if (!hasRequiredRole) {

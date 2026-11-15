@@ -20,6 +20,7 @@
           </header>
 
           <div class="mx-auto my-auto w-full max-w-md py-4">
+            @include('partials/flash_alerts')
             {{{ await $slots.main() }}}
           </div>
 
