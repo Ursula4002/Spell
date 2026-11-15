@@ -8,19 +8,27 @@
   </head>
   <body class="min-h-dvh bg-[#f7f7f9] text-[#17171a] dark:bg-[#08080a] dark:text-[#ededee]">
     @include('partials/flash_alerts')
-    <header class="sticky top-0 z-20 border-b border-[#e8e8ec] bg-white/95 backdrop-blur dark:border-[#222228] dark:bg-[#111114]/95">
+    @include('partials/challenge_invitation_toast')
+    <header x-data="{ menuOpen: false }" class="sticky top-0 z-20 border-b border-[#e8e8ec] bg-white/95 backdrop-blur dark:border-[#222228] dark:bg-[#111114]/95">
       <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         <a href="/learn" class="flex items-center gap-2 text-xl font-extrabold tracking-tight">spell<span class="text-violet-700">.</span></a>
-        <div class="flex min-w-0 items-center gap-3">
-          <span class="hidden max-w-48 truncate text-sm font-medium text-[#62646b] dark:text-[#c4c5cb] sm:inline">{{ student.fullName }}</span>
+        <div class="flex shrink-0 items-center gap-2.5 max-[680px]:hidden">
+          <a href="{{ route('learner.challenges.index') }}" class="relative inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e2e2e8] px-3 text-xs font-semibold text-[#62646b] transition hover:bg-[#f3f3f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:border-[#36363d] dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]" aria-label="Challenges">
+            @svg('lucide:swords', { width: 15, height: 15 })
+            <span>Challenges</span>
+            @if(pendingChallengeCount)
+              <span class="grid min-w-5 place-items-center rounded-full bg-violet-700 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ pendingChallengeCount }}</span>
+            @end
+          </a>
           @!themeToggle()
           @form({ route: 'session.destroy', method: 'POST' })
             <button type="submit" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e2e2e8] px-3 text-xs font-semibold text-[#62646b] transition hover:bg-[#f3f3f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:border-[#36363d] dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">
               @svg('lucide:log-out', { width: 15, height: 15 })
-              <span class="hidden sm:inline">Sign out</span>
+              <span>Sign out</span>
             </button>
           @end
         </div>
+        @include('partials/learner_mobile_menu')
       </div>
     </header>
 

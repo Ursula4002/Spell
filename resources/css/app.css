@@ -853,6 +853,9 @@ input {
   z-index: 50;
   pointer-events: none;
 }
+.challenge-invitation-container {
+  top: 108px;
+}
 .auth-welcome-toast {
   display: flex;
   align-items: center;

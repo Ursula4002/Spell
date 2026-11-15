@@ -1,0 +1,340 @@
+import Student from '#models/student'
+import User from '#models/user'
+import { createChallengeValidator, submitChallengeValidator } from '#validators/challenge'
+import {
+  challengeGameNames,
+  createChallengeSnapshot,
+  getPublicChallengeRounds,
+  scoreChallenge,
+  type ChallengeGameType,
+} from '#services/challenge_games'
+import db from '@adonisjs/lucid/services/db'
+import { DateTime } from 'luxon'
+import type { HttpContext } from '@adonisjs/core/http'
+
+export default class ChallengeInvitationsController {
+  async index({ auth, view }: HttpContext) {
+    const user = auth.user as User
+    const student = await Student.query()
+      .where('id', user.studentId!)
+      .whereNull('archivedAt')
+      .firstOrFail()
+
+    const opponents = await db
+      .from('students')
+      .join('users as accounts', 'accounts.student_id', 'students.id')
+      .whereNull('students.archived_at')
+      .whereNull('accounts.archived_at')
+      .where('accounts.role', 'student')
+      .whereNot('students.id', student.id)
+      .select('students.id', 'students.full_name as fullName')
+      .orderBy('students.full_name', 'asc')
+
+    const invitations = await db
+      .from('challenge_invitations as challenges')
+      .join('students as challengers', 'challengers.id', 'challenges.challenger_student_id')
+      .join('students as opponents', 'opponents.id', 'challenges.opponent_student_id')
+      .where((query) =>
+        query
+          .where('challenges.challenger_student_id', student.id)
+          .orWhere('challenges.opponent_student_id', student.id)
+      )
+      .select(
+        'challenges.id',
+        'challenges.game_type as gameType',
+        'challenges.status',
+        'challenges.created_at as createdAt',
+        'challenges.challenger_student_id as challengerStudentId',
+        'challenges.opponent_student_id as opponentStudentId',
+        'challengers.full_name as challengerName',
+        'opponents.full_name as opponentName'
+      )
+      .orderBy('challenges.created_at', 'desc')
+      .limit(40)
+
+    const pendingNotifications = await db
+      .from('challenge_invitations as challenges')
+      .join('students as challengers', 'challengers.id', 'challenges.challenger_student_id')
+      .where('challenges.opponent_student_id', student.id)
+      .where('challenges.status', 'pending')
+      .whereNull('challenges.recipient_notified_at')
+      .select('challenges.id', 'challenges.game_type as gameType', 'challengers.full_name as challengerName')
+      .orderBy('challenges.created_at', 'asc')
+
+    let challengeInvitationMessage: string | null = null
+    if (pendingNotifications.length) {
+      const now = DateTime.now().toSQL()!
+      await db
+        .from('challenge_invitations')
+        .whereIn(
+          'id',
+          pendingNotifications.map((invitation) => invitation.id)
+        )
+        .update({ recipient_notified_at: now })
+
+      const firstInvitation = pendingNotifications[0]
+      const gameName = challengeGameNames[firstInvitation.gameType as ChallengeGameType]
+      const extraCount = pendingNotifications.length - 1
+      const extraMessage = extraCount ? ` and ${extraCount} more` : ''
+      challengeInvitationMessage = `${firstInvitation.challengerName} invited you to a ${gameName}${extraMessage}.`
+    }
+
+    const attempts = await db
+      .from('challenge_attempts')
+      .whereIn(
+        'challenge_id',
+        invitations.map((invitation) => invitation.id)
+      )
+      .select('challenge_id as challengeId', 'student_id as studentId', 'score')
+    const challenges = invitations.map((invitation) => ({
+      ...invitation,
+      otherStudentName:
+        invitation.challengerStudentId === student.id
+          ? invitation.opponentName
+          : invitation.challengerName,
+      direction: invitation.opponentStudentId === student.id ? 'incoming' : 'outgoing',
+      gameName: challengeGameNames[invitation.gameType as ChallengeGameType],
+      myAttempt: attempts.find(
+        (attempt) =>
+          attempt.challengeId === invitation.id && attempt.studentId === student.id
+      ),
+      opponentAttempt: attempts.find(
+        (attempt) =>
+          attempt.challengeId === invitation.id && attempt.studentId !== student.id
+      ),
+    }))
+    const pendingCount = invitations.filter(
+      (invitation) => invitation.opponentStudentId === student.id && invitation.status === 'pending'
+    ).length
+
+    return view.render('pages/learner/challenges', {
+      student,
+      opponents,
+      challenges,
+      pendingCount,
+      challengeInvitationMessage,
+    })
+  }
+
+  async store({ auth, request, response, session }: HttpContext) {
+    const user = auth.user as User
+    const student = await Student.query()
+      .where('id', user.studentId!)
+      .whereNull('archivedAt')
+      .firstOrFail()
+    const { opponentStudentId, gameType } = await request.validateUsing(createChallengeValidator)
+
+    if (opponentStudentId === student.id) {
+      session.flash('error', 'Choose another student for your challenge.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    const opponent = await db
+      .from('students')
+      .join('users as accounts', 'accounts.student_id', 'students.id')
+      .where('students.id', opponentStudentId)
+      .whereNull('students.archived_at')
+      .whereNull('accounts.archived_at')
+      .where('accounts.role', 'student')
+      .select('students.id')
+      .first()
+
+    if (!opponent) {
+      session.flash('error', 'That student account is not available for challenges.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    const now = DateTime.now().toSQL()!
+    const snapshot = createChallengeSnapshot(gameType)
+    const [created] = await db
+      .table('challenge_invitations')
+      .insert({
+        challenger_student_id: student.id,
+        opponent_student_id: opponent.id,
+        game_type: gameType,
+        status: 'pending',
+        challenge_data: JSON.stringify(snapshot),
+        created_at: now,
+      })
+      .returning('id')
+    const challengeId = typeof created === 'number' ? created : created.id
+
+    session.flash('success', 'Challenge invitation sent!')
+    return response.redirect().toRoute('learner.challenges.show', { id: challengeId })
+  }
+
+  async show({ auth, params, response, view }: HttpContext) {
+    const user = auth.user as User
+    const student = await Student.query()
+      .where('id', user.studentId!)
+      .whereNull('archivedAt')
+      .firstOrFail()
+    const challenge = await db
+      .from('challenge_invitations')
+      .where('id', params.id)
+      .where((query) =>
+        query
+          .where('challenger_student_id', student.id)
+          .orWhere('opponent_student_id', student.id)
+      )
+      .first()
+
+    if (!challenge) return response.notFound('Challenge not found')
+
+    const [challenger, opponent, attempts] = await Promise.all([
+      Student.query().where('id', challenge.challenger_student_id).firstOrFail(),
+      Student.query().where('id', challenge.opponent_student_id).firstOrFail(),
+      db
+        .from('challenge_attempts as attempts')
+        .join('students', 'students.id', 'attempts.student_id')
+        .where('attempts.challenge_id', challenge.id)
+        .select(
+          'attempts.student_id as studentId',
+          'attempts.score',
+          'attempts.completed_at as completedAt',
+          'students.full_name as studentName'
+        ),
+    ])
+    const gameType = challenge.game_type as ChallengeGameType
+    const myAttempt = attempts.find((attempt) => attempt.studentId === student.id)
+    const allPlayersFinished = attempts.length === 2
+    const snapshot = JSON.parse(challenge.challenge_data) as ReturnType<typeof createChallengeSnapshot>
+    let winnerName: string | null = null
+
+    if (allPlayersFinished) {
+      if (attempts[0].score > attempts[1].score) winnerName = attempts[0].studentName
+      if (attempts[1].score > attempts[0].score) winnerName = attempts[1].studentName
+    }
+
+    return view.render('pages/learner/challenge', {
+      student,
+      challenge,
+      challenger,
+      opponent,
+      attempts,
+      myAttempt,
+      allPlayersFinished,
+      winnerName,
+      answerKey: allPlayersFinished
+        ? snapshot.rounds.map((round, index) => ({ answer: round.answer, number: index + 1 }))
+        : [],
+      gameName: challengeGameNames[gameType],
+      rounds: getPublicChallengeRounds(gameType, challenge.challenge_data).map((round, index) => ({
+        ...round,
+        number: index + 1,
+      })),
+      isOpponent: challenge.opponent_student_id === student.id,
+    })
+  }
+
+  async accept({ auth, params, response, session }: HttpContext) {
+    const user = auth.user as User
+    const challenge = await db
+      .from('challenge_invitations')
+      .where('id', params.id)
+      .where('opponent_student_id', user.studentId!)
+      .where('status', 'pending')
+      .first()
+
+    if (!challenge) {
+      session.flash('error', 'This invitation is no longer available.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    await db
+      .from('challenge_invitations')
+      .where('id', challenge.id)
+      .update({ status: 'accepted', accepted_at: DateTime.now().toSQL()! })
+
+    session.flash('success', 'Challenge accepted. Let the duel begin!')
+    return response.redirect().toRoute('learner.challenges.show', { id: challenge.id })
+  }
+
+  async decline({ auth, params, response, session }: HttpContext) {
+    const user = auth.user as User
+    const challenge = await db
+      .from('challenge_invitations')
+      .where('id', params.id)
+      .where('opponent_student_id', user.studentId!)
+      .where('status', 'pending')
+      .first()
+
+    if (!challenge) {
+      session.flash('error', 'This invitation is no longer available.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    await db
+      .from('challenge_invitations')
+      .where('id', challenge.id)
+      .update({ status: 'declined', declined_at: DateTime.now().toSQL()! })
+
+    session.flash('success', 'Challenge invitation declined.')
+    return response.redirect().toRoute('learner.challenges.index')
+  }
+
+  async submit({ auth, params, request, response, session }: HttpContext) {
+    const user = auth.user as User
+    const challenge = await db
+      .from('challenge_invitations')
+      .where('id', params.id)
+      .where('status', 'accepted')
+      .where((query) =>
+        query
+          .where('challenger_student_id', user.studentId!)
+          .orWhere('opponent_student_id', user.studentId!)
+      )
+      .first()
+
+    if (!challenge) {
+      session.flash('error', 'This challenge is not ready for answers.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    const existingAttempt = await db
+      .from('challenge_attempts')
+      .where('challenge_id', challenge.id)
+      .where('student_id', user.studentId!)
+      .first()
+
+    if (existingAttempt) {
+      session.flash('error', 'You have already completed this challenge.')
+      return response.redirect().toRoute('learner.challenges.show', { id: challenge.id })
+    }
+
+    const { answers } = await request.validateUsing(submitChallengeValidator)
+    const snapshot = JSON.parse(challenge.challenge_data) as ReturnType<typeof createChallengeSnapshot>
+
+    if (answers.length !== snapshot.rounds.length) {
+      session.flash('error', 'Answer every round before submitting your challenge.')
+      return response.redirect().toRoute('learner.challenges.show', { id: challenge.id })
+    }
+
+    const score = scoreChallenge(challenge.challenge_data, answers)
+    const now = DateTime.now().toSQL()!
+
+    await db.table('challenge_attempts').insert({
+      challenge_id: challenge.id,
+      student_id: user.studentId!,
+      score,
+      answers: JSON.stringify(answers),
+      completed_at: now,
+      created_at: now,
+    })
+
+    const attemptCount = await db
+      .from('challenge_attempts')
+      .where('challenge_id', challenge.id)
+      .count('* as count')
+
+    if (Number(attemptCount[0]?.count ?? 0) >= 2) {
+      await db
+        .from('challenge_invitations')
+        .where('id', challenge.id)
+        .update({ status: 'completed', completed_at: now })
+    }
+
+    session.flash('success', 'Your answers are in! Check back when your opponent has played.')
+    return response.redirect().toRoute('learner.challenges.show', { id: challenge.id })
+  }
+}

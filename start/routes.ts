@@ -19,6 +19,7 @@ const LessonsController = () => import('#controllers/lessons_controller')
 const LessonContentBlocksController = () => import('#controllers/lesson_content_blocks_controller')
 const PasswordController = () => import('#controllers/password_controller')
 const LearnerController = () => import('#controllers/learner_controller')
+const ChallengeInvitationsController = () => import('#controllers/challenge_invitations_controller')
 
 router
   .get('/', async ({ auth, response }) => {
@@ -44,6 +45,24 @@ router
   .group(() => {
     router.get('/learn', [LearnerController, 'index']).as('learner.dashboard')
     router.get('/learn/courses/:id', [LearnerController, 'showCourse']).as('learner.courses.show')
+    router
+      .get('/learn/challenges', [ChallengeInvitationsController, 'index'])
+      .as('learner.challenges.index')
+    router
+      .post('/learn/challenges', [ChallengeInvitationsController, 'store'])
+      .as('learner.challenges.store')
+    router
+      .get('/learn/challenges/:id', [ChallengeInvitationsController, 'show'])
+      .as('learner.challenges.show')
+    router
+      .post('/learn/challenges/:id/accept', [ChallengeInvitationsController, 'accept'])
+      .as('learner.challenges.accept')
+    router
+      .post('/learn/challenges/:id/decline', [ChallengeInvitationsController, 'decline'])
+      .as('learner.challenges.decline')
+    router
+      .post('/learn/challenges/:id/answers', [ChallengeInvitationsController, 'submit'])
+      .as('learner.challenges.answers')
   })
   .use(middleware.auth())
   .use(middleware.role({ role: 'student' }))
