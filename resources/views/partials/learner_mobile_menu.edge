@@ -1,0 +1,47 @@
+<button
+  type="button"
+  class="hidden size-10 shrink-0 items-center justify-center rounded-xl border border-[#e2e2e8] text-[#62646b] transition hover:bg-[#f3f3f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:border-[#36363d] dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23] max-[680px]:inline-flex"
+  aria-controls="learner-mobile-menu"
+  x-on:click="menuOpen = !menuOpen"
+  x-bind:aria-expanded="menuOpen.toString()"
+  x-bind:aria-label="menuOpen ? 'Close menu' : 'Open menu'"
+>
+  <span x-show="!menuOpen">
+    @svg('lucide:menu', { width: 19, height: 19 })
+  </span>
+  <span x-show="menuOpen" x-cloak>
+    @svg('lucide:x', { width: 19, height: 19 })
+  </span>
+</button>
+
+<div
+  id="learner-mobile-menu"
+  x-cloak
+  x-show="menuOpen"
+  x-transition.opacity.duration.150ms
+  class="absolute inset-x-0 top-full border-b border-[#e8e8ec] bg-white px-5 py-4 shadow-lg dark:border-[#222228] dark:bg-[#111114] min-[681px]:!hidden"
+>
+  <nav class="mx-auto flex max-w-6xl flex-col gap-2" aria-label="Student navigation">
+    <a href="{{ route('learner.dashboard') }}" x-on:click="menuOpen = false" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[#494b52] transition hover:bg-violet-50 hover:text-violet-800 dark:text-[#c4c5cb] dark:hover:bg-violet-950/30 dark:hover:text-violet-200">
+      @svg('lucide:book-open-check', { width: 17, height: 17 })
+      My learning
+    </a>
+    <a href="{{ route('learner.challenges.index') }}" x-on:click="menuOpen = false" class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-[#494b52] transition hover:bg-violet-50 hover:text-violet-800 dark:text-[#c4c5cb] dark:hover:bg-violet-950/30 dark:hover:text-violet-200">
+      @svg('lucide:swords', { width: 17, height: 17 })
+      Challenges
+    </a>
+    <div class="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 text-sm font-semibold text-[#494b52] dark:text-[#c4c5cb]">
+      <span class="inline-flex items-center gap-3">
+        @svg('lucide:palette', { width: 17, height: 17 })
+        Theme
+      </span>
+      @!themeToggle()
+    </div>
+    @form({ route: 'session.destroy', method: 'POST' })
+      <button type="submit" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-[#62646b] transition hover:bg-[#f3f3f5] dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">
+        @svg('lucide:log-out', { width: 17, height: 17 })
+        Sign out
+      </button>
+    @end
+  </nav>
+</div>

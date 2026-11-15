@@ -8,6 +8,11 @@ import {
   LessonContentBlockSchema as LessonContentBlock,
   LessonSchema as Lesson,
 } from '#database/schema'
+import {
+  challengeGameNames,
+  type ChallengeGameType,
+} from '#services/challenge_games'
+import { DateTime } from 'luxon'
 
 Course.table = 'courses'
 Lesson.table = 'lessons'
@@ -41,8 +46,44 @@ export default class LearnerController {
         year: 'numeric',
       }),
     }))
+    const pendingChallenges = await db
+      .from('challenge_invitations')
+      .where('opponent_student_id', student.id)
+      .where('status', 'pending')
+      .count('* as count')
 
-    return view.render('pages/learner/home', { student, courses })
+    const newInvitations = await db
+      .from('challenge_invitations as challenges')
+      .join('students as challengers', 'challengers.id', 'challenges.challenger_student_id')
+      .where('challenges.opponent_student_id', student.id)
+      .where('challenges.status', 'pending')
+      .whereNull('challenges.recipient_notified_at')
+      .select('challenges.id', 'challenges.game_type as gameType', 'challengers.full_name as challengerName')
+      .orderBy('challenges.created_at', 'asc')
+
+    let challengeInvitationMessage: string | null = null
+    if (newInvitations.length) {
+      const now = DateTime.now().toSQL()!
+      await db
+        .from('challenge_invitations')
+        .whereIn(
+          'id',
+          newInvitations.map((invitation) => invitation.id)
+        )
+        .update({ recipient_notified_at: now })
+
+      const firstInvitation = newInvitations[0]
+      const gameName = challengeGameNames[firstInvitation.gameType as ChallengeGameType]
+      const extraCount = newInvitations.length - 1
+      challengeInvitationMessage = `${firstInvitation.challengerName} invited you to a ${gameName}${extraCount ? ` and ${extraCount} more` : ''}.`
+    }
+
+    return view.render('pages/learner/home', {
+      student,
+      courses,
+      challengeInvitationMessage,
+      pendingChallengeCount: Number(pendingChallenges[0]?.count ?? 0),
+    })
   }
 
   async showCourse({ auth, params, view }: HttpContext) {

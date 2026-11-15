@@ -7,6 +7,52 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class ChallengeAttemptSchema extends BaseModel {
+  static $columns = ['answers', 'challengeId', 'completedAt', 'createdAt', 'id', 'score', 'studentId'] as const
+  $columns = ChallengeAttemptSchema.$columns
+  @column()
+  declare answers: string
+  @column()
+  declare challengeId: number
+  @column.dateTime()
+  declare completedAt: DateTime
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare score: number
+  @column()
+  declare studentId: number
+}
+
+export class ChallengeInvitationSchema extends BaseModel {
+  static $columns = ['acceptedAt', 'challengeData', 'challengerStudentId', 'completedAt', 'createdAt', 'declinedAt', 'gameType', 'id', 'opponentStudentId', 'recipientNotifiedAt', 'status'] as const
+  $columns = ChallengeInvitationSchema.$columns
+  @column.dateTime()
+  declare acceptedAt: DateTime | null
+  @column()
+  declare challengeData: string
+  @column()
+  declare challengerStudentId: number
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare declinedAt: DateTime | null
+  @column()
+  declare gameType: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare opponentStudentId: number
+  @column.dateTime()
+  declare recipientNotifiedAt: DateTime | null
+  @column()
+  declare status: string
+}
+
 export class CourseStudentAssignmentSchema extends BaseModel {
   static $columns = ['assignedAt', 'courseId', 'createdAt', 'id', 'studentId', 'updatedAt'] as const
   $columns = CourseStudentAssignmentSchema.$columns

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en-US" data-theme="{{ request.plainCookie('app_theme', { defaultValue: 'light', encoded: false }) }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Challenges · Spell</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+  </head>
+  <body class="min-h-dvh bg-[#f7f7f9] text-[#17171a] dark:bg-[#08080a] dark:text-[#ededee]">
+    @include('partials/flash_alerts')
+    @include('partials/challenge_invitation_toast')
+    <header x-data="{ menuOpen: false }" class="sticky top-0 z-20 border-b border-[#e8e8ec] bg-white/95 backdrop-blur dark:border-[#222228] dark:bg-[#111114]/95">
+      <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
+        <a href="{{ route('learner.dashboard') }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#62646b] transition hover:bg-[#f2f1f5] hover:text-violet-800 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23] dark:hover:text-violet-200">
+          @svg('lucide:arrow-left', { width: 16, height: 16 })
+          <span class="hidden sm:inline">My learning</span><span class="sm:hidden">Back</span>
+        </a>
+        <span class="text-sm font-semibold">Challenges</span>
+        <div class="flex items-center gap-2.5 max-[680px]:hidden">
+          @!themeToggle()
+          @form({ route: 'session.destroy', method: 'POST' })
+            <button type="submit" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e2e2e8] px-3 text-xs font-semibold text-[#62646b] transition hover:bg-[#f3f3f5] dark:border-[#36363d] dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">
+              @svg('lucide:log-out', { width: 15, height: 15 })
+              Sign out
+            </button>
+          @end
+        </div>
+        @include('partials/learner_mobile_menu')
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-11">
+      <section class="relative isolate overflow-hidden rounded-3xl border border-violet-200/70 bg-gradient-to-br from-white via-[#fbf9ff] to-violet-100/70 p-6 shadow-sm dark:border-violet-950 dark:from-[#14121b] dark:via-[#15131d] dark:to-[#211438] sm:p-9">
+        <div aria-hidden="true" class="absolute -right-12 -top-16 -z-10 size-56 rounded-full bg-violet-300/20 blur-3xl dark:bg-violet-500/10"></div>
+        <p class="text-xs font-bold uppercase tracking-[0.15em] text-violet-700 dark:text-violet-300">Play with a classmate</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">A little friendly competition?</h1>
+        <p class="mt-3 max-w-2xl text-sm leading-6 text-[#62646b] dark:text-[#b5b6bd]">Choose a game, invite another student, and see who can solve the most rounds. You’ll both get the same challenge and can play when you’re ready.</p>
+      </section>
+
+      <div class="mt-7 grid items-start gap-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section class="rounded-2xl border border-[#e8e8ec] bg-white p-5 shadow-sm dark:border-[#222228] dark:bg-[#111114] sm:p-6" aria-labelledby="create-challenge-heading">
+          <div class="mb-5">
+            <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">Send an invite</p>
+            <h2 id="create-challenge-heading" class="mt-1 text-lg font-bold">Choose your challenge</h2>
+          </div>
+          @if(opponents.length)
+            @form({ route: 'learner.challenges.store', method: 'POST' })
+              <label class="flex flex-col gap-2 text-sm font-semibold">
+                Invite a student
+                <select name="opponentStudentId" required class="min-h-11 rounded-xl border border-[#d9dbe0] bg-white px-3 text-sm font-normal outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]">
+                  <option value="">Choose a classmate</option>
+                  @each(opponent in opponents)
+                    <option value="{{ opponent.id }}">{{ opponent.fullName }}</option>
+                  @end
+                </select>
+              </label>
+
+              <fieldset class="mt-5 space-y-3">
+                <legend class="mb-2 text-sm font-semibold">Pick a game</legend>
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-[#e8e8ec] p-4 transition hover:border-violet-300 has-[:checked]:border-violet-500 has-[:checked]:bg-violet-50/60 dark:border-[#2c2e33] dark:hover:border-violet-800 dark:has-[:checked]:bg-violet-950/20">
+                  <input type="radio" name="gameType" value="word_scramble" required checked class="mt-1 size-4 shrink-0 accent-violet-700" />
+                  <span class="min-w-0">
+                    <span class="flex items-center gap-2 text-sm font-semibold">
+                      @svg('lucide:spell-check', { width: 17, height: 17 })
+                      Word Scramble Duel
+                    </span>
+                    <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Unscramble five upper-intermediate words using their definitions.</span>
+                  </span>
+                </label>
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-[#e8e8ec] p-4 transition hover:border-violet-300 has-[:checked]:border-violet-500 has-[:checked]:bg-violet-50/60 dark:border-[#2c2e33] dark:hover:border-violet-800 dark:has-[:checked]:bg-violet-950/20">
+                  <input type="radio" name="gameType" value="riddle_duel" required class="mt-1 size-4 shrink-0 accent-violet-700" />
+                  <span class="min-w-0">
+                    <span class="flex items-center gap-2 text-sm font-semibold">
+                      @svg('lucide:brain', { width: 17, height: 17 })
+                      Riddle Duel
+                    </span>
+                    <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Solve five English riddles. Look closely at the wording.</span>
+                  </span>
+                </label>
+              </fieldset>
+
+              <button type="submit" class="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+                @svg('lucide:send', { width: 16, height: 16 })
+                Send challenge invitation
+              </button>
+            @end
+          @else
+            <div class="rounded-xl border border-dashed border-[#d4d4db] px-5 py-8 text-center dark:border-[#36363d]">
+              <p class="text-sm font-semibold">No classmates are ready to challenge yet.</p>
+              <p class="mt-1 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Student accounts with active access will appear here.</p>
+            </div>
+          @end
+          <p class="mt-4 text-[11px] leading-5 text-[#8b8e95]">Invitations are private between the two students. Each player can submit their answers once.</p>
+        </section>
+
+        <section aria-labelledby="challenge-list-heading">
+          <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">Your activity</p>
+              <h2 id="challenge-list-heading" class="mt-1 text-lg font-bold">Invitations and duels</h2>
+            </div>
+            @if(pendingCount)
+              <span class="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-violet-100 px-3 text-xs font-semibold text-violet-800 dark:bg-violet-950 dark:text-violet-200">
+                @svg('lucide:mail', { width: 14, height: 14 })
+                {{ pendingCount }} waiting for you
+              </span>
+            @end
+          </div>
+          @if(challenges.length)
+            <div class="space-y-3">
+              @each(challenge in challenges)
+                <a href="{{ route('learner.challenges.show', { id: challenge.id }) }}" class="block rounded-2xl border border-[#e8e8ec] bg-white p-4 shadow-sm transition hover:border-violet-300 hover:shadow-md dark:border-[#222228] dark:bg-[#111114] dark:hover:border-violet-900 sm:p-5">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex min-w-0 items-start gap-3">
+                      <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+                        @if(challenge.gameType === 'word_scramble')
+                          @svg('lucide:spell-check', { width: 18, height: 18 })
+                        @else
+                          @svg('lucide:brain', { width: 18, height: 18 })
+                        @end
+                      </span>
+                      <span class="min-w-0">
+                        <span class="block truncate text-sm font-bold">{{ challenge.gameName }}</span>
+                        <span class="mt-1 block text-xs text-[#6b6f76] dark:text-[#a8a9b0]">{{ challenge.direction === 'incoming' ? 'From' : 'To' }} {{ challenge.otherStudentName }}</span>
+                      </span>
+                    </div>
+                    <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold {{ challenge.status === 'pending' ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : challenge.status === 'accepted' ? 'bg-violet-50 text-violet-800 dark:bg-violet-950 dark:text-violet-200' : challenge.status === 'completed' ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-[#f1f2f4] text-[#62646b] dark:bg-[#1e1f23] dark:text-[#c4c5cb]' }}">{{ challenge.status === 'pending' ? (challenge.direction === 'incoming' ? 'Invitation' : 'Awaiting response') : challenge.status === 'accepted' ? 'In progress' : challenge.status === 'completed' ? 'Completed' : 'Declined' }}</span>
+                  </div>
+                  @if(challenge.status === 'completed')
+                    <p class="mt-4 border-t border-[#ededf0] pt-3 text-xs font-medium text-[#62646b] dark:border-[#29292f] dark:text-[#c4c5cb]">Your score: {{ challenge.myAttempt.score }}/5 <span class="px-1 text-[#b2b4ba]">·</span> Opponent: {{ challenge.opponentAttempt.score }}/5</p>
+                  @elseif(challenge.status === 'accepted')
+                    <p class="mt-4 border-t border-[#ededf0] pt-3 text-xs text-[#62646b] dark:border-[#29292f] dark:text-[#c4c5cb]">{{ challenge.myAttempt ? `You scored ${challenge.myAttempt.score}/5. Waiting for your opponent.` : 'Your duel is ready. Open it to play.' }}</p>
+                  @end
+                </a>
+              @end
+            </div>
+          @else
+            <div class="rounded-2xl border border-dashed border-[#d4d4db] bg-white px-6 py-10 text-center dark:border-[#36363d] dark:bg-[#111114]">
+              <span class="mx-auto grid size-12 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+                @svg('lucide:swords', { width: 21, height: 21 })
+              </span>
+              <h3 class="mt-4 text-sm font-semibold">No challenges yet</h3>
+              <p class="mt-1 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Send your first invitation and get the duel started.</p>
+            </div>
+          @end
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
