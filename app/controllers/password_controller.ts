@@ -15,7 +15,12 @@ export default class PasswordController {
     user.mustChangePassword = false
     await user.save()
 
-    session.flash('success', 'Your password has been updated.')
+    const firstName = user.fullName?.trim().split(/\s+/)[0] || 'there'
+    session.flash(
+      'authWelcome',
+      `Your new password is ready, ${firstName}! Let’s keep learning.`
+    )
+    session.flash('authStage', 'password-changed')
     return response
       .redirect()
       .toRoute(user.role === 'student' ? 'learner.dashboard' : 'dashboard')

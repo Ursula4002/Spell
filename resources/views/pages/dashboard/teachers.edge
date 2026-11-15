@@ -4,17 +4,31 @@
   <section class="mb-8 max-[680px]:mb-5">
     <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300 max-[680px]:hidden">Owner workspace</p>
     <h1 class="text-[clamp(27px,3vw,34px)] font-semibold leading-tight tracking-[-0.045em] max-[680px]:hidden">Teacher accounts</h1>
-    <p class="mt-2 text-sm text-[#6b6f76] max-[680px]:mt-0">Create and manage access for your teaching team.</p>
+    <p class="mt-2 text-sm text-[#6b6f76] max-[680px]:mt-0">{{ isArchived ? 'Restore a teacher to return their account to the active team.' : 'Create and manage access for your teaching team.' }}</p>
   </section>
 
-  @if(temporaryPassword)
+  <nav class="mb-6 flex items-center gap-2 border-b border-[#ededee] dark:border-[#1e1f23]" aria-label="Teacher account filter">
+    <a href="/dashboard/teachers" class="border-b-2 px-3 py-2.5 text-xs font-semibold {{ isArchived ? 'border-transparent text-[#6b6f76] hover:text-[#0a0a0b] dark:hover:text-[#ededee]' : 'border-violet-600 text-violet-700 dark:text-violet-300' }}">Active teachers</a>
+    <a href="/dashboard/teachers?view=archived" class="border-b-2 px-3 py-2.5 text-xs font-semibold {{ isArchived ? 'border-violet-600 text-violet-700 dark:text-violet-300' : 'border-transparent text-[#6b6f76] hover:text-[#0a0a0b] dark:hover:text-[#ededee]' }}">Archived</a>
+  </nav>
+
+  @if(!isArchived && temporaryPassword)
     <section class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900 dark:bg-emerald-950/30" role="status">
       <h2 class="text-sm font-semibold text-emerald-950 dark:text-emerald-200">Temporary password</h2>
       <p class="mt-1 text-sm text-emerald-900 dark:text-emerald-300">Share this password with the teacher. They will choose a personal password after signing in.</p>
-      <code class="mt-3 inline-block select-all rounded-lg bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:bg-[#111114] dark:text-slate-100">{{ temporaryPassword }}</code>
+      <div x-data="copyText" class="mt-3 flex flex-wrap items-center gap-2">
+        <code x-ref="temporaryPassword" class="select-all rounded-lg bg-white px-3 py-2 font-mono text-sm text-slate-900 dark:bg-[#111114] dark:text-slate-100">{{ temporaryPassword }}</code>
+        <button type="button" x-on:click="copy($refs.temporaryPassword.textContent)" x-bind:aria-label="copied ? 'Temporary password copied' : 'Copy temporary password'" x-bind:title="copied ? 'Copied' : 'Copy password'" class="grid size-9 place-items-center rounded-lg border border-emerald-300 bg-white text-emerald-800 transition hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-emerald-800 dark:bg-[#111114] dark:text-emerald-300 dark:hover:bg-emerald-950">
+          <span x-show="!copied && !copyFailed">@svg('lucide:copy', { width: 16, height: 16 })</span>
+          <span x-cloak x-show="copied">@svg('lucide:check', { width: 16, height: 16 })</span>
+          <span x-cloak x-show="copyFailed">@svg('lucide:triangle-alert', { width: 16, height: 16 })</span>
+        </button>
+        <span class="sr-only" aria-live="polite" x-text="copied ? 'Temporary password copied.' : (copyFailed ? 'Could not copy the password.' : '')"></span>
+      </div>
     </section>
   @end
 
+  @if(!isArchived)
   <section class="mb-7 rounded-[14px] border border-[#ededee] bg-white p-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:p-4" aria-labelledby="add-teacher-heading">
     <div class="mb-4">
       <h2 id="add-teacher-heading" class="text-base font-semibold">Add a teacher</h2>
@@ -37,29 +51,42 @@
       </button>
     @end
   </section>
+  @end
 
   <section aria-labelledby="teacher-list-heading">
     <div class="mb-3 flex items-center justify-between gap-3">
-      <h2 id="teacher-list-heading" class="text-base font-semibold">Teaching team</h2>
+      <h2 id="teacher-list-heading" class="text-base font-semibold">{{ isArchived ? 'Archived teachers' : 'Teaching team' }}</h2>
       <span class="text-xs text-[#6b6f76]">{{ teachers.length }} {{ teachers.length === 1 ? 'teacher' : 'teachers' }}</span>
     </div>
+    @if(teachers.length)
     <div class="overflow-hidden rounded-[14px] border border-[#ededee] bg-white dark:border-[#1e1f23] dark:bg-[#111114]">
       <ul class="divide-y divide-[#ededee] dark:divide-[#1e1f23]">
         @each(teacher in teachers)
-          <li class="flex min-w-0 items-center gap-3 px-5 py-4 max-[680px]:px-4">
+          <li>
+            <a href="/dashboard/teachers/{{ teacher.id }}" class="flex min-w-0 items-center gap-3 px-5 py-4 transition hover:bg-[#faf9fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 dark:hover:bg-[#151519] max-[680px]:px-4">
             <span class="grid size-10 shrink-0 place-items-center rounded-full bg-violet-100 text-sm font-bold text-violet-800 dark:bg-violet-950 dark:text-violet-200" aria-hidden="true">{{ teacher.initials }}</span>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm font-semibold">{{ teacher.fullName || teacher.email }}</span>
               <span class="mt-0.5 block truncate text-xs text-[#6b6f76]">{{ teacher.email }}</span>
             </span>
-            @if(teacher.isOwner)
-              <span class="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">Owner</span>
+            @if(isArchived)
+              <span class="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">Archived</span>
             @else
               <span class="shrink-0 rounded-full bg-[#f1f2f4] px-2.5 py-1 text-[11px] font-medium text-[#6b6f76] dark:bg-[#1e1f23]">Teacher</span>
             @end
+            <span class="grid size-8 shrink-0 place-items-center text-[#8b8e95]" aria-hidden="true">
+              @svg('lucide:chevron-right', { width: 16, height: 16 })
+            </span>
+            </a>
           </li>
         @end
       </ul>
     </div>
+    @else
+      <div class="rounded-[14px] border border-dashed border-[#d9dbe0] bg-white p-6 dark:border-[#2c2e33] dark:bg-[#111114]">
+        <p class="text-sm font-semibold">{{ isArchived ? 'No archived teachers' : 'No teachers yet' }}</p>
+        <p class="mt-1 text-[13px] text-[#6b6f76]">{{ isArchived ? 'Archived teacher accounts will appear here.' : 'Create your first teacher account above.' }}</p>
+      </div>
+    @end
   </section>
 @end
