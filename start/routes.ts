@@ -43,6 +43,7 @@ router
 router
   .group(() => {
     router.get('/learn', [LearnerController, 'index']).as('learner.dashboard')
+    router.get('/learn/courses/:id', [LearnerController, 'showCourse']).as('learner.courses.show')
   })
   .use(middleware.auth())
   .use(middleware.role({ role: 'student' }))
@@ -80,9 +81,6 @@ router
     router.get('/dashboard/courses', [CoursesController, 'index']).as('courses')
     router.post('/dashboard/courses', [CoursesController, 'store']).as('courses.store')
     router.get('/dashboard/courses/:id', [CoursesController, 'show']).as('courses.show')
-    router
-      .put('/dashboard/courses/:id/assignments', [CoursesController, 'updateAssignments'])
-      .as('courses.assignments.update')
     router
       .get('/dashboard/courses/:id/preview', [CoursesController, 'preview'])
       .as('courses.preview')
@@ -132,9 +130,7 @@ router
     router
       .post('/dashboard/teachers/:id/restore', [TeachersController, 'restore'])
       .as('teachers.restore')
-    router
-      .delete('/dashboard/teachers/:id', [TeachersController, 'destroy'])
-      .as('teachers.destroy')
+    router.delete('/dashboard/teachers/:id', [TeachersController, 'destroy']).as('teachers.destroy')
     router
       .post('/dashboard/teachers/:id/convert-to-student', [TeachersController, 'convertToStudent'])
       .as('teachers.convert_to_student')
