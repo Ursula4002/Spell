@@ -40,7 +40,7 @@
             @if(showLexIntro)
               <div x-data="lexPasswordIntro" class="flex w-full items-center justify-center gap-2 sm:gap-5 lg:gap-2">
                 <audio x-ref="welcomeAudio" src="/audio/game-soundtrack.mp3" preload="auto" loop aria-hidden="true" class="hidden"></audio>
-                <canvas x-ref="lexCanvas" width="320" height="400" aria-label="Lex waving hello" role="img" class="h-48 w-28 shrink-0 object-contain drop-shadow-[0_12px_25px_rgba(0,0,0,0.35)] sm:h-64 sm:w-40 lg:h-80 lg:w-48"></canvas>
+                <canvas x-ref="lexCanvas" width="320" height="400" aria-label="Lex waving hello" role="img" class="h-56 w-36 shrink-0 object-contain drop-shadow-[0_12px_25px_rgba(0,0,0,0.35)] sm:h-80 sm:w-52 lg:h-96 lg:w-64"></canvas>
                 <div class="flex min-w-0 flex-1 flex-col items-start gap-2 sm:gap-3">
                   <div x-show="bubbleVisible" x-transition.opacity.duration.250ms class="relative min-h-24 w-full rounded-2xl border border-amber-200/20 bg-[#111a2d]/90 p-3 shadow-xl backdrop-blur sm:min-h-32 sm:p-5 lg:mt-1 lg:max-w-sm">
                     <span class="absolute -left-2 top-1/2 h-4 w-4 -translate-y-1/2 rotate-45 border-b border-l border-amber-200/20 bg-[#111a2d]/90" aria-hidden="true"></span>
