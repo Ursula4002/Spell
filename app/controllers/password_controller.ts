@@ -4,7 +4,9 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 export default class PasswordController {
   async edit({ view }: HttpContext) {
-    return view.render('pages/auth/change_password')
+    return view.render('pages/auth/change_password', {
+      showLexIntro: true,
+    })
   }
 
   async update({ auth, request, response, session }: HttpContext) {
