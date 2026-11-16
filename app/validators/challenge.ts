@@ -3,6 +3,7 @@ import vine from '@vinejs/vine'
 export const createChallengeValidator = vine.create({
   opponentStudentId: vine.number(),
   gameType: vine.enum(['word_scramble', 'riddle_duel']),
+  durationMinutes: vine.number(),
 })
 
 export const submitChallengeValidator = vine.create({
