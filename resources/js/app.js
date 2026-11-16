@@ -110,4 +110,389 @@ Alpine.data('themeToggle', function () {
   }
 })
 
+Alpine.data('opponentPicker', function () {
+  return {
+    query: '',
+    selectedId: '',
+    open: false,
+    matches(name) {
+      return !this.query || name.toLocaleLowerCase().includes(this.query.toLocaleLowerCase())
+    },
+    hasMatches() {
+      return Array.from(this.$el.querySelectorAll('[data-student-option]')).some((option) =>
+        this.matches(option.dataset.studentName || '')
+      )
+    },
+    chooseOpponent(option) {
+      this.selectedId = option.dataset.studentId
+      this.query = option.dataset.studentName
+      this.open = false
+    },
+  }
+})
+
+Alpine.data('challengeAudio', function (challengeId, studentId, hasResult) {
+  return {
+    resultSoundEnabled: false,
+    fadeTimerId: null,
+    soundStorageKey: `spell:challenge:${challengeId}:student:${studentId}:sound`,
+    init() {
+      let wasEnabled = false
+      try {
+        wasEnabled = window.localStorage.getItem(this.soundStorageKey) === 'true'
+      } catch {}
+
+      if (hasResult && wasEnabled) this.playResultSound()
+    },
+    async playResultSound() {
+      const audio = this.$refs.resultMusic
+      if (!audio) return
+
+      window.clearInterval(this.fadeTimerId)
+      audio.volume = 0
+      try {
+        await audio.play()
+        this.resultSoundEnabled = true
+        const startedAt = Date.now()
+        this.fadeTimerId = window.setInterval(() => {
+          const progress = Math.min((Date.now() - startedAt) / 900, 1)
+          audio.volume = 0.75 * progress
+          if (progress >= 1) window.clearInterval(this.fadeTimerId)
+        }, 40)
+      } catch {
+        this.resultSoundEnabled = false
+      }
+    },
+    async toggleResultSound() {
+      if (this.resultSoundEnabled) {
+        this.fadeOutResultSound()
+        try {
+          window.localStorage.setItem(this.soundStorageKey, 'false')
+        } catch {}
+        return
+      }
+
+      try {
+        window.localStorage.setItem(this.soundStorageKey, 'true')
+      } catch {}
+      await this.playResultSound()
+    },
+    fadeOutResultSound() {
+      const audio = this.$refs.resultMusic
+      if (!audio) return Promise.resolve()
+
+      window.clearInterval(this.fadeTimerId)
+      const startingVolume = audio.volume
+      const startedAt = Date.now()
+      return new Promise((resolve) => {
+        this.fadeTimerId = window.setInterval(() => {
+          const progress = Math.min((Date.now() - startedAt) / 700, 1)
+          audio.volume = startingVolume * (1 - progress)
+          if (progress >= 1) {
+            window.clearInterval(this.fadeTimerId)
+            audio.pause()
+            audio.currentTime = 0
+            this.resultSoundEnabled = false
+            resolve()
+          }
+        }, 35)
+      })
+    },
+    async leaveChallenge(event) {
+      event.preventDefault()
+      const destination = event.currentTarget.href
+      document.body.classList.add('opacity-0')
+      if (this.resultSoundEnabled) await this.fadeOutResultSound()
+      window.setTimeout(() => window.location.assign(destination), 220)
+    },
+  }
+})
+
+Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId, studentId) {
+  return {
+    currentRound: 0,
+    answers: Array.from({ length: totalRounds }, () => ''),
+    secondsRemaining: durationSeconds,
+    gameStarted: false,
+    submitting: false,
+    submissionError: false,
+    soundEnabled: false,
+    timeExpired: false,
+    introMessage: `You have ${durationSeconds / 60} minutes for the whole game. Move through the cards, answer as many as you can, and keep an eye on the timer. When it reaches zero, your saved answers are sent automatically. Good luck!`,
+    typedMessage: '',
+    typingComplete: false,
+    typingTimerId: null,
+    introIndex: 0,
+    timerId: null,
+    submissionWatchdogId: null,
+    timerEndsAt: null,
+    timerStorageKey: `spell:challenge:${challengeId}:student:${studentId}:deadline`,
+    stateStorageKey: `spell:challenge:${challengeId}:student:${studentId}:state`,
+    soundStorageKey: `spell:challenge:${challengeId}:student:${studentId}:sound`,
+    audioContext: null,
+    musicInterval: null,
+    ambientOscillators: [],
+    melodyIndex: 0,
+    get formattedTime() {
+      const minutes = Math.floor(this.secondsRemaining / 60)
+      const seconds = this.secondsRemaining % 60
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+    },
+    get timerUrgent() {
+      return this.secondsRemaining <= 15
+    },
+    init() {
+      try {
+        const savedState = JSON.parse(window.localStorage.getItem(this.stateStorageKey) || 'null')
+        if (Array.isArray(savedState?.answers) && savedState.answers.length === totalRounds) {
+          this.answers = savedState.answers
+        }
+        if (Number.isInteger(savedState?.currentRound)) {
+          this.currentRound = Math.min(Math.max(savedState.currentRound, 0), totalRounds - 1)
+        }
+        this.timeExpired = window.localStorage.getItem(`${this.timerStorageKey}:submitted`) === 'true'
+      } catch {}
+
+      let savedDeadline = null
+      try {
+        savedDeadline = window.localStorage.getItem(this.timerStorageKey)
+      } catch {}
+
+      this.timerEndsAt = savedDeadline === null ? null : Number(savedDeadline)
+      if (!Number.isFinite(this.timerEndsAt)) this.timerEndsAt = null
+
+      if (this.timeExpired) {
+        this.timerEndsAt = Date.now()
+        this.secondsRemaining = 0
+        return
+      }
+
+      if (this.timerEndsAt !== null) {
+        this.gameStarted = true
+        this.tick()
+        if (!this.timeExpired) this.timerId = window.setInterval(() => this.tick(), 1000)
+        return
+      }
+
+      this.typeIntro()
+    },
+    typeIntro() {
+      this.typingTimerId = window.setInterval(() => {
+        this.typedMessage = this.introMessage.slice(0, this.introIndex + 1)
+        this.introIndex += 1
+        if (this.introIndex >= this.introMessage.length) {
+          window.clearInterval(this.typingTimerId)
+          this.typingTimerId = null
+          this.typingComplete = true
+        }
+      }, 24)
+    },
+    startGame() {
+      if (!this.typingComplete || this.gameStarted) return
+
+      window.clearInterval(this.typingTimerId)
+      this.typingTimerId = null
+      this.gameStarted = true
+      this.timerEndsAt = Date.now() + durationSeconds * 1000
+      this.secondsRemaining = durationSeconds
+      try {
+        window.localStorage.setItem(this.timerStorageKey, String(this.timerEndsAt))
+      } catch {}
+      this.timerId = window.setInterval(() => this.tick(), 1000)
+    },
+    destroy() {
+      window.clearInterval(this.timerId)
+      window.clearInterval(this.typingTimerId)
+      window.clearTimeout(this.submissionWatchdogId)
+      this.stopMusic()
+      this.audioContext?.close()
+    },
+    tick() {
+      if (!this.gameStarted || this.submitting || this.timeExpired) return
+
+      this.secondsRemaining = Math.max(0, Math.ceil((this.timerEndsAt - Date.now()) / 1000))
+      if (this.secondsRemaining === 10 && this.soundEnabled) {
+        this.playTone(740, 0.18, 0.18)
+      }
+
+      if (this.secondsRemaining === 0) this.submitAnswers(true)
+    },
+    saveState() {
+      try {
+        window.localStorage.setItem(
+          this.stateStorageKey,
+          JSON.stringify({ answers: this.answers, currentRound: this.currentRound })
+        )
+      } catch {}
+    },
+    startSubmissionWatchdog() {
+      window.clearTimeout(this.submissionWatchdogId)
+      this.submissionWatchdogId = window.setTimeout(() => {
+        if (this.submitting) {
+          this.submitting = false
+          this.submissionError = true
+        }
+      }, 10000)
+    },
+    nextRound() {
+      if (!this.answers[this.currentRound].trim()) return
+      if (this.currentRound >= this.answers.length - 1) return
+
+      this.currentRound += 1
+      this.saveState()
+      if (this.soundEnabled) this.playEffect('next')
+    },
+    previousRound() {
+      if (this.currentRound === 0) return
+      this.currentRound -= 1
+      this.saveState()
+      if (this.soundEnabled) this.playTone(587, 0.14, 0.025)
+    },
+    submitAnswers(force = false) {
+      if (this.submitting) return
+      if (!force && !this.answers.every((answer) => answer.trim())) return
+
+      const soundWasEnabled = this.soundEnabled
+      if (force) {
+        this.timeExpired = true
+        try {
+          window.localStorage.setItem(`${this.timerStorageKey}:submitted`, 'true')
+        } catch {}
+      }
+      this.saveState()
+      this.submitting = true
+      this.submissionError = false
+      if (force && this.soundEnabled) {
+        this.playEffect('timeout')
+      }
+      if (!force && this.soundEnabled) this.playEffect('submit')
+      const form = this.$refs.challengeForm
+      if (!form) {
+        this.submitting = false
+        this.submissionError = true
+        return
+      }
+      window.setTimeout(() => {
+        if (typeof form.requestSubmit === 'function') {
+          form.requestSubmit()
+        } else {
+          form.submit()
+        }
+      }, soundWasEnabled ? 350 : 0)
+    },
+    async toggleSound() {
+      if (this.soundEnabled) {
+        this.soundEnabled = false
+        this.stopMusic()
+        try {
+          window.localStorage.setItem(this.soundStorageKey, 'false')
+        } catch {}
+        return
+      }
+
+      try {
+        this.audioContext ||= new window.AudioContext()
+        await this.audioContext.resume()
+        this.soundEnabled = true
+        try {
+          window.localStorage.setItem(this.soundStorageKey, 'true')
+        } catch {}
+        await this.playBackgroundMusic()
+        this.playEffect('enable')
+      } catch {
+        this.soundEnabled = false
+        try {
+          window.localStorage.setItem(this.soundStorageKey, 'false')
+        } catch {}
+      }
+    },
+    startMusic() {
+      const context = this.audioContext
+      if (!context || this.musicInterval) return
+
+      ;[130.81, 196, 261.63].forEach((frequency, index) => {
+        const oscillator = context.createOscillator()
+        const gain = context.createGain()
+        const now = context.currentTime
+        oscillator.type = 'sine'
+        oscillator.frequency.value = frequency
+        gain.gain.setValueAtTime(0.0001, now)
+        gain.gain.exponentialRampToValueAtTime([0.045, 0.035, 0.02][index], now + 1.2)
+        oscillator.connect(gain)
+        gain.connect(context.destination)
+        oscillator.start()
+        this.ambientOscillators.push({ oscillator, gain })
+      })
+
+      const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 493.88]
+      this.musicInterval = window.setInterval(() => {
+        this.playTone(melody[this.melodyIndex % melody.length], 1.35, 0.18)
+        this.melodyIndex += 1
+      }, 1700)
+      this.playTone(melody[0], 1.35, 0.18)
+    },
+    async playBackgroundMusic() {
+      const audio = this.$refs.backgroundMusic
+      if (!audio) {
+        this.startMusic()
+        return
+      }
+
+      audio.volume = 0.75
+      try {
+        await audio.play()
+        if (!this.soundEnabled) audio.pause()
+      } catch {
+        if (this.soundEnabled) this.startMusic()
+      }
+    },
+    stopMusic() {
+      const audio = this.$refs.backgroundMusic
+      if (audio) {
+        audio.pause()
+        audio.currentTime = 0
+      }
+      window.clearInterval(this.musicInterval)
+      this.musicInterval = null
+
+      const now = this.audioContext?.currentTime || 0
+      this.ambientOscillators.forEach(({ oscillator, gain }) => {
+        gain.gain.cancelScheduledValues(now)
+        gain.gain.setTargetAtTime(0.0001, now, 0.12)
+        oscillator.stop(now + 0.5)
+      })
+      this.ambientOscillators = []
+    },
+    playTone(frequency, duration, volume) {
+      if (!this.audioContext || !this.soundEnabled) return
+
+      const context = this.audioContext
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      const now = context.currentTime
+      oscillator.type = 'sine'
+      oscillator.frequency.value = frequency
+      gain.gain.setValueAtTime(0.0001, now)
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.04)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+      oscillator.connect(gain)
+      gain.connect(context.destination)
+      oscillator.start(now)
+      oscillator.stop(now + duration + 0.05)
+    },
+    playEffect(effect) {
+      if (effect === 'next') {
+        this.playTone(784, 0.18, 0.24)
+        window.setTimeout(() => this.playTone(1046.5, 0.22, 0.2), 70)
+      } else if (effect === 'enable' || effect === 'submit') {
+        this.playTone(659.25, 0.24, 0.24)
+        window.setTimeout(() => this.playTone(783.99, 0.28, 0.22), 90)
+        window.setTimeout(() => this.playTone(1046.5, 0.34, 0.2), 180)
+      } else {
+        this.playTone(392, 0.4, 0.22)
+      }
+    },
+  }
+})
+
 Alpine.start()

@@ -6,11 +6,12 @@
     <title>{{ gameName }} · Spell</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   </head>
-  <body class="min-h-dvh bg-[#f7f7f9] text-[#17171a] dark:bg-[#08080a] dark:text-[#ededee]">
+  <body x-data="challengeAudio({{ challenge.id }}, {{ student.id }}, {{ myAttempt ? 'true' : 'false' }})" x-on:challenge-audio-toggle.window="toggleResultSound()" class="min-h-dvh bg-[#f7f7f9] text-[#17171a] transition-opacity duration-300 dark:bg-[#08080a] dark:text-[#ededee] motion-reduce:transition-none">
+    <audio x-ref="resultMusic" src="/audio/game-soundtrack.mp3" preload="none" loop></audio>
     @include('partials/flash_alerts')
     <header x-data="{ menuOpen: false }" class="sticky top-0 z-20 border-b border-[#e8e8ec] bg-white/95 backdrop-blur dark:border-[#222228] dark:bg-[#111114]/95">
       <div class="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-3 px-5 sm:px-8">
-        <a href="{{ route('learner.challenges.index') }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#62646b] transition hover:bg-[#f2f1f5] hover:text-violet-800 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23] dark:hover:text-violet-200">
+        <a href="{{ route('learner.challenges.index') }}" x-on:click="leaveChallenge($event)" class="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#62646b] transition hover:bg-[#f2f1f5] hover:text-violet-800 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23] dark:hover:text-violet-200">
           @svg('lucide:arrow-left', { width: 16, height: 16 })
           <span class="hidden sm:inline">All challenges</span><span class="sm:hidden">Back</span>
         </a>
@@ -91,6 +92,14 @@
           @end
         </section>
 
+        @if(myAttempt)
+          <div class="mt-4 flex justify-end">
+            <button type="button" x-on:click="$dispatch('challenge-audio-toggle')" x-bind:aria-pressed="resultSoundEnabled" x-bind:aria-label="resultSoundEnabled ? 'Turn game soundtrack off' : 'Play game soundtrack'" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-800 transition hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-violet-900 dark:bg-[#111114] dark:text-violet-200 dark:hover:bg-violet-950/40">
+              <span x-text="resultSoundEnabled ? 'Soundtrack on' : 'Play soundtrack'">Play soundtrack</span>
+            </button>
+          </div>
+        @end
+
         @if(allPlayersFinished)
           <section class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20" role="status">
             @if(winnerName)
@@ -106,12 +115,74 @@
             </div>
           </section>
         @elseif(!myAttempt)
-          <section class="mt-6 overflow-hidden rounded-2xl border border-[#e8e8ec] bg-white shadow-sm dark:border-[#222228] dark:bg-[#111114]" aria-labelledby="play-game-heading">
-            <div class="border-b border-[#ededf0] px-5 py-5 dark:border-[#29292f] sm:px-7">
-              <h2 id="play-game-heading" class="text-lg font-bold">Your {{ totalRounds }} {{ totalRounds === 1 ? 'round' : 'rounds' }}</h2>
-              <p class="mt-1 text-sm text-[#62646b] dark:text-[#a8a9b0]">Take your time; your classmate’s score stays hidden until both of you finish.</p>
+          <section x-data="challengeGame({{ totalRounds }}, {{ durationSeconds }}, {{ challenge.id }}, {{ student.id }})" class="mt-6 overflow-hidden rounded-2xl border border-[#e8e8ec] bg-white shadow-sm dark:border-[#222228] dark:bg-[#111114]" aria-labelledby="play-game-heading">
+            <audio x-ref="backgroundMusic" src="/audio/game-soundtrack.mp3" preload="none" loop></audio>
+            <section x-show="!gameStarted && !timeExpired" x-transition.opacity.duration.300ms x-cloak class="m-5 rounded-2xl border border-violet-200 bg-gradient-to-br from-white to-violet-50 p-5 shadow-sm dark:border-violet-900 dark:from-[#14121b] dark:to-violet-950/30 sm:m-7 sm:p-7" aria-labelledby="lex-game-intro-heading">
+              <div class="flex items-start gap-4 sm:gap-5">
+                <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="h-16 w-14 shrink-0 object-contain motion-safe:animate-lex-welcome motion-reduce:animate-none sm:h-20 sm:w-16" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">A message from Lex</p>
+                  <h2 id="lex-game-intro-heading" class="mt-1 text-lg font-bold">Before you begin</h2>
+                  <p class="mt-2 min-h-20 text-sm leading-6 text-[#55575e] dark:text-[#d0ced8]" x-text="typedMessage"></p>
+                  <div x-show="!typingComplete" x-transition.opacity.duration.200ms class="mt-1 flex h-4 items-center gap-1" role="status" aria-label="Lex is typing">
+                    <span class="size-1.5 motion-safe:animate-bounce rounded-full bg-violet-700"></span>
+                    <span class="size-1.5 motion-safe:animate-bounce rounded-full bg-violet-700 [animation-delay:120ms]"></span>
+                    <span class="size-1.5 motion-safe:animate-bounce rounded-full bg-violet-700 [animation-delay:240ms]"></span>
+                  </div>
+                  <button type="button" x-show="typingComplete" x-transition.opacity.duration.200ms x-cloak x-on:click="startGame()" class="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+                    OK, let’s play
+                    @svg('lucide:arrow-right', { width: 16, height: 16 })
+                  </button>
+                </div>
+              </div>
+            </section>
+            <div x-show="gameStarted && !timeExpired" x-cloak class="border-b border-[#ededf0] px-5 py-5 dark:border-[#29292f] sm:px-7">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <h2 id="play-game-heading" class="text-lg font-bold">Your challenge</h2>
+                  <p class="mt-1 text-sm text-[#62646b] dark:text-[#a8a9b0]">You have {{ durationMinutes }} minutes for the whole game. Unanswered rounds count as incorrect.</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                  <span x-bind:class="timerUrgent ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300' : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300'" class="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-bold tabular-nums" aria-label="Time left in the game">
+                    @svg('lucide:clock', { width: 15, height: 15 })
+                    <span x-text="formattedTime"></span>
+                  </span>
+                  <button type="button" x-on:click="toggleSound()" x-bind:aria-pressed="soundEnabled" x-bind:aria-label="soundEnabled ? 'Turn game sounds off' : 'Turn game sounds on'" x-bind:title="soundEnabled ? 'Turn game sounds off' : 'Turn game sounds on'" class="grid size-10 place-items-center rounded-full border border-violet-200 bg-violet-50 text-violet-800 transition hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-200 dark:hover:bg-violet-950">
+                    <span x-show="soundEnabled" x-cloak>
+                      @svg('lucide:bell', { width: 17, height: 17 })
+                    </span>
+                    <span x-show="!soundEnabled" x-cloak>
+                      @svg('lucide:bell-off', { width: 17, height: 17 })
+                    </span>
+                    <span class="sr-only" x-text="soundEnabled ? 'Sound on' : 'Sound off'"></span>
+                  </button>
+                  <span class="inline-flex shrink-0 rounded-full bg-violet-50 px-2.5 py-1.5 text-[11px] font-bold text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 sm:px-3 sm:text-xs" x-text="`${currentRound + 1} / {{ totalRounds }}`"></span>
+                </div>
+              </div>
+              <div class="mt-4 h-2 overflow-hidden rounded-full bg-violet-100 dark:bg-[#292432]" role="progressbar" aria-label="Challenge progress" aria-valuemin="1" aria-valuemax="{{ totalRounds }}" x-bind:aria-valuenow="currentRound + 1">
+                <div class="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 transition-[width] duration-300 motion-reduce:transition-none" x-bind:style="`width: ${((currentRound + 1) / {{ totalRounds }}) * 100}%`"></div>
+              </div>
             </div>
-            <div x-data="{ guideOpen: true }" class="border-b border-violet-100 bg-violet-50/60 px-5 py-4 dark:border-violet-950 dark:bg-violet-950/20 sm:px-7" x-show="guideOpen" x-transition.opacity.duration.200ms>
+            <section x-show="timeExpired" x-cloak class="m-5 rounded-2xl border border-violet-200 bg-violet-50/70 p-5 dark:border-violet-900 dark:bg-violet-950/30 sm:m-7 sm:p-7" role="status" aria-live="polite">
+              <div class="flex items-center gap-4">
+                <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="h-16 w-14 shrink-0 object-contain motion-safe:animate-lex-welcome motion-reduce:animate-none" />
+                <div class="min-w-0">
+                  <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">Challenge complete</p>
+                  <h2 class="mt-1 text-xl font-bold">Time’s up!</h2>
+                  <div x-show="submitting" class="mt-2 flex items-center gap-3 text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">
+                    <span class="size-5 shrink-0 animate-spin rounded-full border-2 border-violet-600 border-r-transparent" role="status" aria-label="Submitting answers"></span>
+                    <p>Lex is saving your answers. Unanswered rounds count as incorrect.</p>
+                  </div>
+                  <p x-show="!submitting" class="mt-1 text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">The game has ended. Your saved answers are ready to submit.</p>
+                  <p x-show="submissionError" class="mt-2 text-sm font-medium text-red-700 dark:text-red-300">The answer form could not be submitted. Please try again.</p>
+                </div>
+              </div>
+              <button type="button" x-show="!submitting" x-on:click="submitAnswers(true)" class="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+                @svg('lucide:send', { width: 16, height: 16 })
+                Submit saved answers
+              </button>
+            </section>
+            <div x-data="{ guideOpen: true }" class="border-b border-violet-100 bg-violet-50/60 px-5 py-4 dark:border-violet-950 dark:bg-violet-950/20 sm:px-7" x-show="guideOpen && gameStarted && !timeExpired" x-transition.opacity.duration.200ms>
               <div class="flex items-center gap-3">
                 <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="h-12 w-11 shrink-0 object-contain motion-safe:animate-lex-welcome motion-reduce:animate-none" />
                 <div class="min-w-0 flex-1">
@@ -121,25 +192,43 @@
                 <button type="button" x-on:click="guideOpen = false" aria-label="Dismiss Lex’s tip" class="grid size-8 shrink-0 place-items-center rounded-lg text-[#777980] hover:bg-white dark:hover:bg-[#111114]">×</button>
               </div>
             </div>
-            @form({ route: 'learner.challenges.answers', routeParams: { id: challenge.id }, method: 'POST' })
-              <div class="space-y-4 p-5 sm:p-7">
+            @form({ route: 'learner.challenges.answers', routeParams: { id: challenge.id }, method: 'POST', 'x-ref': 'challengeForm', 'x-on:submit': 'submitting = true; startSubmissionWatchdog()' })
+              <div x-show="gameStarted && !timeExpired" x-cloak class="p-5 sm:p-7" aria-live="polite">
                 @each(round in rounds)
-                  <label class="block rounded-xl border border-[#e8e8ec] p-4 dark:border-[#2c2e33]">
-                    <span class="text-[11px] font-bold uppercase tracking-[0.1em] text-violet-700 dark:text-violet-300">Round {{ round.number }}</span>
+                  <div x-show="currentRound === {{ round.number - 1 }}" x-transition.opacity.duration.200ms x-cloak class="min-h-64 rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-5 dark:border-violet-950 dark:from-[#14121b] dark:to-[#1b1428] sm:p-8">
+                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-300">{{ challenge.game_type === 'word_scramble' ? 'Unscramble the word' : 'Solve the riddle' }}</p>
                     @if(challenge.game_type === 'word_scramble')
-                      <span class="mt-2 block text-2xl font-black tracking-[0.16em]">{{ round.scramble }}</span>
-                      <span class="mt-1 block text-sm leading-6 text-[#62646b] dark:text-[#a8a9b0]">{{ round.clue }}</span>
-                      <input name="answers[]" required maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" class="mt-3 min-h-11 w-full rounded-lg border border-[#d9dbe0] bg-white px-3 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]" placeholder="Your word" />
+                      <p class="mt-5 text-center text-4xl font-black tracking-[0.18em] text-violet-950 dark:text-white sm:text-5xl">{{ round.scramble }}</p>
+                      <p class="mx-auto mt-3 max-w-xl text-center text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">{{ round.clue }}</p>
+                      <label for="answer-{{ round.number }}" class="sr-only">Your word</label>
+                      <input id="answer-{{ round.number }}" name="answers[]" x-model="answers[{{ round.number - 1 }}]" x-on:input="$nextTick(() => saveState())" x-bind:readonly="timeExpired" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" class="mx-auto mt-6 block min-h-12 w-full max-w-md rounded-xl border border-[#d9dbe0] bg-white px-4 text-center text-base outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]" placeholder="Type your answer" />
                     @else
-                      <span class="mt-2 block text-base font-semibold leading-6">{{ round.prompt }}</span>
-                      <input name="answers[]" required maxlength="120" autocomplete="off" autocapitalize="sentences" class="mt-3 min-h-11 w-full rounded-lg border border-[#d9dbe0] bg-white px-3 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]" placeholder="Your answer" />
+                      <p class="mx-auto mt-6 max-w-2xl text-center text-xl font-semibold leading-8 sm:text-2xl">{{ round.prompt }}</p>
+                      <label for="answer-{{ round.number }}" class="sr-only">Your answer</label>
+                      <input id="answer-{{ round.number }}" name="answers[]" x-model="answers[{{ round.number - 1 }}]" x-on:input="$nextTick(() => saveState())" x-bind:readonly="timeExpired" maxlength="120" autocomplete="off" autocapitalize="sentences" class="mx-auto mt-6 block min-h-12 w-full max-w-md rounded-xl border border-[#d9dbe0] bg-white px-4 text-center text-base outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]" placeholder="Type your answer" />
                     @end
-                  </label>
+                  </div>
                 @end
-                <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:w-auto">
-                  @svg('lucide:send', { width: 16, height: 16 })
-                  Submit my answers
-                </button>
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <button type="button" x-on:click="previousRound()" x-bind:disabled="currentRound === 0" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#e2e2e8] px-4 text-sm font-semibold text-[#62646b] transition hover:bg-[#f3f3f5] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#36363d] dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">
+                    @svg('lucide:arrow-left', { width: 16, height: 16 })
+                    Previous
+                  </button>
+                  @if(rounds.length > 1)
+                    <button type="button" x-show="!timeExpired && currentRound < {{ totalRounds - 1 }}" x-cloak x-on:click="nextRound()" x-bind:disabled="!answers[currentRound].trim()" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+                      Next round
+                      @svg('lucide:arrow-right', { width: 16, height: 16 })
+                    </button>
+                  @end
+                  <button type="submit" x-show="currentRound === {{ totalRounds - 1 }} || timeExpired" x-cloak x-bind:disabled="(!answers[currentRound].trim() && !timeExpired) || submitting" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+                    <span x-show="submitting" class="size-4 animate-spin rounded-full border-2 border-white border-r-transparent" role="status" aria-label="Submitting answers"></span>
+                    <span x-show="!submitting">
+                      @svg('lucide:send', { width: 16, height: 16 })
+                    </span>
+                    <span x-text="submitting ? 'Submitting…' : timeExpired ? 'Submit saved answers' : 'Submit my answers'">Submit my answers</span>
+                  </button>
+                </div>
+                <p x-show="submissionError" class="mt-3 text-sm font-medium text-red-700 dark:text-red-300">The submission is taking too long. You can try sending your answers again.</p>
               </div>
             @end
           </section>

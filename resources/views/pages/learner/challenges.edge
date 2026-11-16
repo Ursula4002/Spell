@@ -44,16 +44,27 @@
             <h2 id="create-challenge-heading" class="mt-1 text-lg font-bold">Choose your challenge</h2>
           </div>
           @if(opponents.length)
-            @form({ route: 'learner.challenges.store', method: 'POST' })
-              <label class="flex flex-col gap-2 text-sm font-semibold">
-                Invite a student
-                <select name="opponentStudentId" required class="min-h-11 rounded-xl border border-[#d9dbe0] bg-white px-3 text-sm font-normal outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]">
-                  <option value="">Choose a classmate</option>
+            @form({ route: 'learner.challenges.store', method: 'POST', 'x-data': 'opponentPicker()' })
+              <div x-on:click.outside="open = false" class="relative">
+                <label for="opponent-search" class="text-sm font-semibold">Find a classmate</label>
+                <div class="relative mt-2">
+                  <input id="opponent-search" type="search" x-model="query" x-on:focus="open = true" x-on:input="selectedId = ''; open = true" x-bind:aria-expanded="open" aria-controls="opponent-options" aria-autocomplete="list" role="combobox" required placeholder="Search by name…" class="min-h-11 w-full rounded-xl border border-[#d9dbe0] bg-white py-2 pl-10 pr-3 text-sm font-normal outline-none transition placeholder:text-[#8b8e95] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d] dark:placeholder:text-[#777980]" />
+                  <input type="hidden" name="opponentStudentId" x-bind:value="selectedId" />
+                  <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#8b8e95]">
+                    @svg('lucide:search', { width: 16, height: 16 })
+                  </span>
+                </div>
+                <div id="opponent-options" x-show="open" x-transition.opacity.duration.150ms x-cloak role="listbox" class="absolute inset-x-0 top-full z-20 mt-2 max-h-56 overflow-y-auto rounded-xl border border-[#e2e2e8] bg-white p-1.5 shadow-xl dark:border-[#36363d] dark:bg-[#111114]">
                   @each(opponent in opponents)
-                    <option value="{{ opponent.id }}">{{ opponent.fullName }}</option>
+                    <button type="button" role="option" data-student-option data-student-id="{{ opponent.id }}" data-student-name="{{ opponent.fullName }}" x-show="matches($el.dataset.studentName)" x-bind:aria-selected="selectedId === $el.dataset.studentId" x-on:click="chooseOpponent($el)" class="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-[#34343a] transition hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:text-[#ededee] dark:hover:bg-violet-950/40">
+                      @svg('lucide:user-round', { width: 16, height: 16 })
+                      <span class="truncate">{{ opponent.fullName }}</span>
+                    </button>
                   @end
-                </select>
-              </label>
+                  <p x-show="query && !hasMatches()" class="px-3 py-3 text-sm text-[#6b6f76] dark:text-[#a8a9b0]">No classmates match that name.</p>
+                </div>
+                <p x-show="selectedId" class="mt-2 text-xs font-medium text-violet-700 dark:text-violet-300">Selected: <span x-text="query"></span></p>
+              </div>
 
               <fieldset class="mt-5 space-y-3">
                 <legend class="mb-2 text-sm font-semibold">Pick a game</legend>
@@ -64,7 +75,7 @@
                       @svg('lucide:spell-check', { width: 17, height: 17 })
                       Word Scramble Duel
                     </span>
-                    <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Unscramble five upper-intermediate words using their definitions.</span>
+                    <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Unscramble up to five upper-intermediate words using their definitions.</span>
                   </span>
                 </label>
                 <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-[#e8e8ec] p-4 transition hover:border-violet-300 has-[:checked]:border-violet-500 has-[:checked]:bg-violet-50/60 dark:border-[#2c2e33] dark:hover:border-violet-800 dark:has-[:checked]:bg-violet-950/20">
@@ -74,12 +85,23 @@
                       @svg('lucide:brain', { width: 17, height: 17 })
                       Riddle Duel
                     </span>
-                    <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Solve five English riddles. Look closely at the wording.</span>
+                    <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Solve up to five English riddles. Look closely at the wording.</span>
                   </span>
                 </label>
               </fieldset>
 
-              <button type="submit" class="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+              <label class="mt-5 flex flex-col gap-2 text-sm font-semibold">
+                Time limit
+                <select name="durationMinutes" required class="min-h-11 rounded-xl border border-[#d9dbe0] bg-white px-3 text-sm font-normal outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]">
+                  <option value="2">2 minutes</option>
+                  <option value="3" selected>3 minutes</option>
+                  <option value="4">4 minutes</option>
+                  <option value="5">5 minutes</option>
+                </select>
+                <span class="text-xs font-normal leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">The same limit applies to the whole game, not each card.</span>
+              </label>
+
+              <button type="submit" x-bind:disabled="!selectedId" class="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
                 @svg('lucide:send', { width: 16, height: 16 })
                 Send challenge invitation
               </button>

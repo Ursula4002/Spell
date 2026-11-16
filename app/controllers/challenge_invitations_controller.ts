@@ -127,7 +127,13 @@ export default class ChallengeInvitationsController {
       .where('id', user.studentId!)
       .whereNull('archivedAt')
       .firstOrFail()
-    const { opponentStudentId, gameType } = await request.validateUsing(createChallengeValidator)
+    const { opponentStudentId, gameType, durationMinutes } =
+      await request.validateUsing(createChallengeValidator)
+
+    if (![2, 3, 4, 5].includes(durationMinutes)) {
+      session.flash('error', 'Choose a challenge duration between two and five minutes.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
 
     if (opponentStudentId === student.id) {
       session.flash('error', 'Choose another student for your challenge.')
@@ -182,7 +188,7 @@ export default class ChallengeInvitationsController {
         opponent_student_id: opponent.id,
         game_type: gameType,
         status: 'pending',
-        challenge_data: JSON.stringify(snapshot),
+        challenge_data: JSON.stringify({ ...snapshot, durationSeconds: durationMinutes * 60 }),
         created_at: now,
       })
       .returning('id')
@@ -227,7 +233,11 @@ export default class ChallengeInvitationsController {
     const allPlayersFinished = attempts.length === 2
     const snapshot = JSON.parse(challenge.challenge_data) as NonNullable<
       ReturnType<typeof createChallengeSnapshot>
-    >
+    > & { durationSeconds?: number }
+    const durationSeconds =
+      snapshot.durationSeconds && [120, 180, 240, 300].includes(snapshot.durationSeconds)
+        ? snapshot.durationSeconds
+        : 180
     let winnerName: string | null = null
 
     if (allPlayersFinished) {
@@ -248,6 +258,8 @@ export default class ChallengeInvitationsController {
         ? snapshot.rounds.map((round, index) => ({ answer: round.answer, number: index + 1 }))
         : [],
       totalRounds: snapshot.rounds.length,
+      durationSeconds,
+      durationMinutes: durationSeconds / 60,
       gameName: challengeGameNames[gameType],
       rounds: getPublicChallengeRounds(gameType, challenge.challenge_data).map((round, index) => ({
         ...round,
