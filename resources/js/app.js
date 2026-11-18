@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs'
+import { Alignment, Fit, Layout, Rive } from '@rive-app/webgl2'
 
 Alpine.data('alert', function () {
   return {
@@ -106,6 +107,138 @@ Alpine.data('themeToggle', function () {
       this.theme = next
       document.documentElement.setAttribute('data-theme', next)
       document.cookie = `app_theme=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`
+    },
+  }
+})
+
+Alpine.data('lexPasswordIntro', function () {
+  return {
+    messages: [
+      'Bonjour ! Moi, c’est Lex. Je suis un apprenant comme toi : sur Spell, j’apprends l’anglais et je découvre de nouveaux mots.',
+      'J’adore apprendre ! Je serai ton compagnon ici : on va pratiquer, explorer et progresser ensemble, à ton rythme.',
+      'Pour commencer, choisis ton mot de passe personnel. Ensuite, je t’accompagnerai dans ta première aventure sur Spell !',
+    ],
+    messageIndex: 0,
+    typedMessage: '',
+    spokenMessage: 'Lex is typing',
+    bubbleVisible: false,
+    isTyping: true,
+    soundPlayed: false,
+    soundPending: false,
+    riveReady: false,
+    introMessageStarted: false,
+    rive: null,
+    resizeHandler: null,
+    userGestureHandler: null,
+    timers: [],
+    reducedMotion: false,
+    init() {
+      this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      this.loadLexAnimation()
+      this.userGestureHandler = () => this.playWelcomeSound()
+      window.addEventListener('pointerdown', this.userGestureHandler)
+      window.addEventListener('keydown', this.userGestureHandler)
+      this.resizeHandler = () => this.rive?.resizeDrawingSurfaceToCanvas()
+      window.addEventListener('resize', this.resizeHandler)
+      this.$nextTick(() => this.playWelcomeSound())
+    },
+    loadLexAnimation() {
+      try {
+        this.rive = new Rive({
+          src: '/images/auth/lex-welcome.riv',
+          canvas: this.$refs.lexCanvas,
+          artboard: 'Artboard 3',
+          stateMachine: 'State Machine 1',
+          autoplay: !this.reducedMotion,
+          layout: new Layout({ fit: Fit.Cover, alignment: Alignment.Center }),
+          onLoad: () => {
+            this.riveReady = true
+            console.info('[Lex Rive] Loaded')
+            if (this.reducedMotion) this.rive?.pause()
+            this.$nextTick(() => this.rive?.resizeDrawingSurfaceToCanvas())
+            this.startIntroMessage()
+          },
+          onLoadError: (error) => {
+            console.error('[Lex Rive] Could not load /images/auth/lex-welcome.riv', error)
+            this.startIntroMessage()
+          },
+        })
+      } catch (error) {
+        console.error('[Lex Rive] Could not initialize the animation', error)
+        this.startIntroMessage()
+      }
+    },
+    startIntroMessage() {
+      if (this.introMessageStarted) return
+      this.introMessageStarted = true
+      this.later(() => this.startMessage(), 350)
+    },
+    startMessage() {
+      this.bubbleVisible = true
+      this.isTyping = true
+      this.spokenMessage = 'Lex is typing'
+      this.typedMessage = ''
+      this.later(() => {
+        this.isTyping = false
+        if (this.reducedMotion) {
+          this.typedMessage = this.messages[this.messageIndex]
+          this.spokenMessage = this.messages[this.messageIndex]
+          this.later(() => this.nextMessage(), 2600)
+          return
+        }
+
+        let index = 0
+        const timer = window.setInterval(() => {
+          this.typedMessage = this.messages[this.messageIndex].slice(0, ++index)
+          if (index >= this.messages[this.messageIndex].length) {
+            window.clearInterval(timer)
+            this.spokenMessage = this.messages[this.messageIndex]
+            this.later(() => this.nextMessage(), 2200)
+          }
+        }, 28)
+        this.timers.push(timer)
+      }, 700)
+    },
+    nextMessage() {
+      if (this.messageIndex >= this.messages.length - 1) return
+      this.bubbleVisible = false
+      this.later(() => {
+        this.messageIndex += 1
+        this.startMessage()
+      }, 260)
+    },
+    later(callback, delay = 0) {
+      this.timers.push(window.setTimeout(callback, delay))
+    },
+    playWelcomeSound() {
+      if (this.soundPlayed || this.soundPending) return
+      const audio = this.$refs.welcomeAudio
+      if (!audio) return
+
+      this.soundPending = true
+      audio.volume = 0.45
+      audio.play().then(() => {
+        this.soundPlayed = true
+        window.removeEventListener('pointerdown', this.userGestureHandler)
+        window.removeEventListener('keydown', this.userGestureHandler)
+      }).catch((error) => {
+        if (error?.name !== 'NotAllowedError') {
+          console.warn('[Lex audio] Could not play /audio/game-soundtrack.mp3', error)
+        }
+      }).finally(() => {
+        this.soundPending = false
+      })
+    },
+    destroy() {
+      this.timers.forEach((timer) => {
+        window.clearTimeout(timer)
+        window.clearInterval(timer)
+      })
+      window.removeEventListener('resize', this.resizeHandler)
+      window.removeEventListener('pointerdown', this.userGestureHandler)
+      window.removeEventListener('keydown', this.userGestureHandler)
+      this.rive?.cleanup()
+      this.$refs.welcomeAudio?.pause()
     },
   }
 })
