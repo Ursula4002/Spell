@@ -176,3 +176,53 @@ export class UserSchema extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
+
+export class VocabularyCategorySchema extends BaseModel {
+  static $columns = ['createdAt', 'description', 'id', 'name', 'slug', 'sortOrder', 'updatedAt'] as const
+  $columns = VocabularyCategorySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare description: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare slug: string
+  @column()
+  declare sortOrder: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class VocabularyEntrySchema extends BaseModel {
+  static $columns = ['categoryId', 'createdAt', 'createdBy', 'definitionIndex', 'entryType', 'exampleSentence', 'id', 'normalizedTerm', 'sourceName', 'sourceUrl', 'teacherDefinition', 'term', 'updatedAt'] as const
+  $columns = VocabularyEntrySchema.$columns
+  @column()
+  declare categoryId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: number | null
+  @column()
+  declare definitionIndex: number | null
+  @column()
+  declare entryType: string
+  @column()
+  declare exampleSentence: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare normalizedTerm: string
+  @column()
+  declare sourceName: string | null
+  @column()
+  declare sourceUrl: string | null
+  @column()
+  declare teacherDefinition: string | null
+  @column()
+  declare term: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}

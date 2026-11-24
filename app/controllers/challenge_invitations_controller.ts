@@ -155,10 +155,19 @@ export default class ChallengeInvitationsController {
       return response.redirect().toRoute('learner.challenges.index')
     }
 
+    const vocabularyEntries = await db
+      .from('vocabulary_entries')
+      .whereNotNull('teacher_definition')
+      .select('id', 'term', 'teacher_definition as teacherDefinition')
+
+    if (vocabularyEntries.length === 0) {
+      session.flash('error', 'Your teacher has not added vocabulary for challenges yet.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
     const studentIds = [student.id, opponent.id]
     const playedChallenges = await db
       .from('challenge_invitations')
-      .where('game_type', gameType)
       .whereIn('status', ['pending', 'accepted', 'completed'])
       .where((query) =>
         query
@@ -167,15 +176,14 @@ export default class ChallengeInvitationsController {
       )
       .select('challenge_data as challengeData')
     const playedIds = getPlayedContentIds(
-      gameType,
       playedChallenges.map((challenge) => challenge.challengeData)
     )
-    const snapshot = createChallengeSnapshot(gameType, playedIds)
+    const snapshot = createChallengeSnapshot(gameType, vocabularyEntries, playedIds)
 
     if (!snapshot) {
       session.flash(
         'error',
-        'All rounds in this collection have already been used or reserved in another invitation. Lex is preparing more!'
+        'All current teacher-selected terms have already been used or reserved for this pair. Your teacher can add more vocabulary.'
       )
       return response.redirect().toRoute('learner.challenges.index')
     }
