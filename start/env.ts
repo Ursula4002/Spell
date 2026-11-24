@@ -31,4 +31,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_USER: Env.schema.string(),
   DB_PASSWORD: Env.schema.string(),
   DB_DATABASE: Env.schema.string(),
+
+  // Optional until a Merriam-Webster Learner's Dictionary API key is configured.
+  MERRIAM_WEBSTER_LEARNERS_API_KEY: Env.schema.string.optional(),
 })

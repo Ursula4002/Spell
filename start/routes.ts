@@ -20,6 +20,7 @@ const LessonContentBlocksController = () => import('#controllers/lesson_content_
 const PasswordController = () => import('#controllers/password_controller')
 const LearnerController = () => import('#controllers/learner_controller')
 const ChallengeInvitationsController = () => import('#controllers/challenge_invitations_controller')
+const VocabularyController = () => import('#controllers/vocabulary_controller')
 
 router
   .get('/', async ({ auth, response }) => {
@@ -45,6 +46,12 @@ router
   .group(() => {
     router.get('/learn', [LearnerController, 'index']).as('learner.dashboard')
     router.get('/learn/courses/:id', [LearnerController, 'showCourse']).as('learner.courses.show')
+    router
+      .get('/learn/words', [VocabularyController, 'learnerIndex'])
+      .as('learner.vocabulary.index')
+    router
+      .get('/learn/words/:id', [VocabularyController, 'learnerShow'])
+      .as('learner.vocabulary.show')
     router
       .get('/learn/challenges', [ChallengeInvitationsController, 'index'])
       .as('learner.challenges.index')
@@ -125,6 +132,24 @@ router
       ])
       .as('lesson_content_blocks.move')
     router.on('/dashboard/workshops').render('pages/dashboard/workshops').as('workshops')
+    router
+      .get('/dashboard/vocabulary', [VocabularyController, 'teacherIndex'])
+      .as('vocabulary')
+    router
+      .post('/dashboard/vocabulary/categories', [VocabularyController, 'storeCategory'])
+      .as('vocabulary.categories.store')
+    router
+      .post('/dashboard/vocabulary/entries', [VocabularyController, 'storeEntry'])
+      .as('vocabulary.entries.store')
+    router
+      .get('/dashboard/vocabulary/entries/lookup', [VocabularyController, 'lookupEntry'])
+      .as('vocabulary.entries.lookup')
+    router
+      .put('/dashboard/vocabulary/entries/:id', [VocabularyController, 'updateEntry'])
+      .as('vocabulary.entries.update')
+    router
+      .delete('/dashboard/vocabulary/entries/:id', [VocabularyController, 'destroyEntry'])
+      .as('vocabulary.entries.destroy')
     router.on('/dashboard/games').render('pages/dashboard/games').as('games')
     router.on('/dashboard/settings').render('pages/dashboard/settings').as('settings')
   })
