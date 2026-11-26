@@ -51,6 +51,8 @@ export default class ChallengeInvitationsController {
       .whereNull('archivedAt')
       .firstOrFail()
 
+    await this.purgeOldHistory()
+
     const opponents = await db
       .from('students')
       .join('users as accounts', 'accounts.student_id', 'students.id')
@@ -66,10 +68,11 @@ export default class ChallengeInvitationsController {
       .whereNotNull('teacher_definition')
       .countDistinct('id as count')
 
-    const invitations = await db
+    const activeInvitations = await db
       .from('challenge_invitations as challenges')
       .join('students as challengers', 'challengers.id', 'challenges.challenger_student_id')
       .join('students as opponents', 'opponents.id', 'challenges.opponent_student_id')
+      .whereNot('challenges.status', 'completed')
       .where((query) =>
         query
           .where('challenges.challenger_student_id', student.id)
@@ -87,7 +90,32 @@ export default class ChallengeInvitationsController {
         'opponents.full_name as opponentName'
       )
       .orderBy('challenges.created_at', 'desc')
-      .limit(40)
+
+    const recentCompletedInvitations = await db
+      .from('challenge_invitations as challenges')
+      .join('students as challengers', 'challengers.id', 'challenges.challenger_student_id')
+      .join('students as opponents', 'opponents.id', 'challenges.opponent_student_id')
+      .where('challenges.status', 'completed')
+      .where((query) =>
+        query
+          .where('challenges.challenger_student_id', student.id)
+          .orWhere('challenges.opponent_student_id', student.id)
+      )
+      .select(
+        'challenges.id',
+        'challenges.game_type as gameType',
+        'challenges.status',
+        'challenges.created_at as createdAt',
+        'challenges.challenger_student_id as challengerStudentId',
+        'challenges.opponent_student_id as opponentStudentId',
+        'challenges.challenge_data as challengeData',
+        'challengers.full_name as challengerName',
+        'opponents.full_name as opponentName'
+      )
+      .orderBy('challenges.completed_at', 'desc')
+      .limit(5)
+
+    const invitations = [...activeInvitations, ...recentCompletedInvitations]
 
     const pendingNotifications = await db
       .from('challenge_invitations as challenges')
@@ -146,17 +174,85 @@ export default class ChallengeInvitationsController {
     const pendingCount = invitations.filter(
       (invitation) => invitation.opponentStudentId === student.id && invitation.status === 'pending'
     ).length
+    const displayedChallenges = challenges.sort(
+      (first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
+    )
+    const olderChallengeCount = await db
+      .from('challenge_invitations')
+      .where('status', 'completed')
+      .where((query) => query.where('challenger_student_id', student.id).orWhere('opponent_student_id', student.id))
+      .count('* as count')
 
     return view.render('pages/learner/challenges', {
       student,
       opponents,
-      challenges,
+      challenges: displayedChallenges,
+      olderChallengeCount: Math.max(
+        Number(olderChallengeCount[0]?.count ?? 0) - recentCompletedInvitations.length,
+        0
+      ),
       pendingCount,
       challengeInvitationMessage,
       vocabularyEntryCount: Number(vocabularyEntryCount[0]?.count ?? 0),
       challengeReusePrompt: session.flashMessages.get('challengeReusePrompt'),
       vocabularyRequestConfirmation: session.flashMessages.get('vocabularyRequestConfirmation'),
     })
+  }
+
+  async history({ auth, view }: HttpContext) {
+    const user = auth.user as User
+    const student = await Student.query()
+      .where('id', user.studentId!)
+      .whereNull('archivedAt')
+      .firstOrFail()
+    const cutoff = DateTime.now().minus({ days: 30 }).toSQL()!
+    await this.purgeOldHistory()
+    const challengeRows = await db
+      .from('challenge_invitations as challenges')
+      .join('students as challengers', 'challengers.id', 'challenges.challenger_student_id')
+      .join('students as opponents', 'opponents.id', 'challenges.opponent_student_id')
+      .where('challenges.status', 'completed')
+      .where('challenges.completed_at', '>=', cutoff)
+      .where((query) =>
+        query
+          .where('challenges.challenger_student_id', student.id)
+          .orWhere('challenges.opponent_student_id', student.id)
+      )
+      .select(
+        'challenges.id',
+        'challenges.game_type as gameType',
+        'challenges.created_at as createdAt',
+        'challenges.completed_at as completedAt',
+        'challenges.challenge_data as challengeData',
+        'challenges.challenger_student_id as challengerStudentId',
+        'challenges.opponent_student_id as opponentStudentId',
+        'challengers.full_name as challengerName',
+        'opponents.full_name as opponentName'
+      )
+      .orderBy('challenges.completed_at', 'desc')
+    const attempts = await db
+      .from('challenge_attempts')
+      .whereIn(
+        'challenge_id',
+        challengeRows.map((challenge) => challenge.id)
+      )
+      .select('challenge_id as challengeId', 'student_id as studentId', 'score')
+    const history = challengeRows.map((challenge) => ({
+      ...challenge,
+      otherStudentName:
+        challenge.challengerStudentId === student.id ? challenge.opponentName : challenge.challengerName,
+      gameName: challengeGameNames[challenge.gameType as ChallengeGameType],
+      completedDate: DateTime.fromJSDate(new Date(challenge.completedAt)).toFormat('MMM d, yyyy · h:mm a'),
+      totalRounds: (JSON.parse(challenge.challengeData) as { rounds: unknown[] }).rounds.length,
+      myAttempt: attempts.find((attempt) => attempt.challengeId === challenge.id && attempt.studentId === student.id),
+      opponentAttempt: attempts.find((attempt) => attempt.challengeId === challenge.id && attempt.studentId !== student.id),
+    }))
+    return view.render('pages/learner/challenge_history', { student, challenges: history })
+  }
+
+  private async purgeOldHistory() {
+    const cutoff = DateTime.now().minus({ days: 30 }).toSQL()!
+    await db.from('challenge_invitations').where('status', 'completed').where('completed_at', '<', cutoff).delete()
   }
 
   async store({ auth, request, response, session }: HttpContext) {

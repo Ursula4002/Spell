@@ -58,6 +58,9 @@ router
       .get('/learn/challenges', [ChallengeInvitationsController, 'index'])
       .as('learner.challenges.index')
     router
+      .get('/learn/challenges/history', [ChallengeInvitationsController, 'history'])
+      .as('learner.challenges.history')
+    router
       .post('/learn/challenges', [ChallengeInvitationsController, 'store'])
       .as('learner.challenges.store')
     router
