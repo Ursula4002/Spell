@@ -332,6 +332,40 @@ Alpine.data('opponentPicker', function () {
   }
 })
 
+Alpine.data('challengeResultPolling', function (challengeId, studentId, status, isComplete, hasOpponentAttempt) {
+  return {
+    result: null,
+    timer: null,
+    polling: false,
+    async poll() {
+      if (this.polling || this.result?.allPlayersFinished) return
+      this.polling = true
+      try {
+        const response = await fetch(`/learn/challenges/${challengeId}/status`, {
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin',
+        })
+        if (!response.ok) return
+        this.result = await response.json()
+        if (this.result.allPlayersFinished) {
+          window.clearInterval(this.timer)
+          this.timer = null
+        }
+      } catch {} finally {
+        this.polling = false
+      }
+    },
+    init() {
+      if (status !== 'accepted' || isComplete) return
+      this.poll()
+      this.timer = window.setInterval(() => this.poll(), 6000)
+    },
+    destroy() {
+      window.clearInterval(this.timer)
+    },
+  }
+})
+
 Alpine.data('challengeAudio', function (challengeId, studentId, hasResult) {
   return {
     resultSoundEnabled: false,
