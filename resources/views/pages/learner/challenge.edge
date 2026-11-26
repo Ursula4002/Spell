@@ -34,7 +34,7 @@
       </div>
     </header>
 
-    <main class="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-11">
+    <main x-data="challengeResultPolling({{ challenge.id }}, {{ student.id }}, '{{ challenge.status }}', {{ allPlayersFinished ? 'true' : 'false' }}, {{ hasOpponentAttempt ? 'true' : 'false' }})" class="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-11">
       <section class="rounded-3xl border border-violet-200/70 bg-gradient-to-br from-white via-[#fbf9ff] to-violet-100/70 p-6 shadow-sm dark:border-violet-950 dark:from-[#14121b] dark:via-[#15131d] dark:to-[#211438] sm:p-9">
         <p class="text-xs font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-300">{{ challenge.status === 'pending' ? 'Challenge invitation' : challenge.status === 'completed' ? 'Duel complete' : 'Your duel' }}</p>
         <h1 class="mt-2 break-words text-3xl font-bold tracking-tight sm:text-4xl">{{ gameName }}</h1>
@@ -89,10 +89,19 @@
             </div>
           @end
           @if(attempts.length < 2)
-            <div class="rounded-2xl border border-dashed border-[#d4d4db] p-5 dark:border-[#36363d]">
+            <div x-bind:class="result?.opponentAttempt && {{ myAttempt ? 'true' : 'false' }} ? 'hidden' : ''" class="rounded-2xl border border-dashed border-[#d4d4db] p-5 dark:border-[#36363d]">
               <p class="text-sm font-semibold">{{ myAttempt ? 'Your answers are submitted' : 'Your turn to play' }}</p>
               <p class="mt-1 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">{{ myAttempt ? 'Your score will appear when your classmate finishes.' : 'Submit your answers once. You can’t change them afterwards.' }}</p>
             </div>
+          @end
+          @if(!hasOpponentAttempt)
+            <template x-if="result?.opponentAttempt">
+              <div class="rounded-2xl border border-[#e8e8ec] bg-white p-5 dark:border-[#222228] dark:bg-[#111114]" x-transition.opacity>
+                <p class="text-xs font-medium text-[#6b6f76] dark:text-[#a8a9b0]" x-text="result.opponentAttempt.studentName"></p>
+                <p class="mt-1 text-2xl font-bold"><span x-text="result.opponentAttempt.score"></span><span class="text-sm font-medium text-[#8b8e95]"> / {{ totalRounds }}</span></p>
+                <p class="mt-1 text-xs text-[#777980] dark:text-[#92939b]">Classmate’s score</p>
+              </div>
+            </template>
           @end
         </section>
 
@@ -103,7 +112,7 @@
             </span>
             <div class="min-w-0 flex-1">
               <p class="text-xs font-bold uppercase tracking-[0.1em] text-violet-800 dark:text-violet-200">A message from Lex</p>
-              <p class="mt-1 text-sm leading-6 text-[#494b52] dark:text-[#d0ced8]">{{ lexMessage }}
+              <p class="mt-1 text-sm leading-6 text-[#494b52] dark:text-[#d0ced8]"><span x-show="!result?.allPlayersFinished">{{ lexMessage }}</span><span x-cloak x-show="result?.allPlayersFinished" x-text="result.lexMessage"></span>
                 @if(lexWord)
                   I learned a new word today: <span class="font-bold text-violet-900 dark:text-violet-100">{{ lexWord.term }}</span>.
                 @end
@@ -261,6 +270,18 @@
             @end
           </section>
         @end
+
+        <template x-if="result?.allPlayersFinished">
+          <section class="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20" role="status" x-transition.opacity>
+            <h2 class="text-base font-bold text-emerald-900 dark:text-emerald-200" x-text="result.winnerStudentId === {{ student.id }} ? 'You won the game!' : result.winnerStudentId ? `${result.opponentAttempt.studentName} won the game.` : 'The game ended in a tie.'"></h2>
+            <p class="mt-1 text-sm text-emerald-900/80 dark:text-emerald-200/80">Both scores are in. Here are the answers from your duel.</p>
+            <div class="mt-4 grid gap-2 sm:grid-cols-2">
+              <template x-for="item in result.answerKey" x-bind:key="item.number">
+                <p class="rounded-lg bg-white/70 px-3 py-2 text-xs text-emerald-950 dark:bg-[#111114]/70 dark:text-emerald-100"><span class="font-semibold">Round <span x-text="item.number"></span>:</span> <span x-text="item.answer"></span></p>
+              </template>
+            </div>
+          </section>
+        </template>
       @end
     </main>
   </body>

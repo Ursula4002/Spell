@@ -422,15 +422,7 @@ export default class ChallengeInvitationsController {
         lexWord = vocabularyCandidates[stableIndex]
       }
 
-      if (!allPlayersFinished) {
-        lexMessage = 'Nice work getting your answers in. While your classmate finishes, let’s learn something new.'
-      } else if (myAttempt.score > (opponentAttempt?.score ?? 0)) {
-        lexMessage = 'A friend once told me he wanted to join the Immortals—the members of the French Academy. I can’t promise eternal life, but after that win, you might be immortal in your opponent’s memory!'
-      } else if (myAttempt.score === opponentAttempt?.score) {
-        lexMessage = 'A tie! You both did well. Let’s add one more useful word to your English.'
-      } else {
-        lexMessage = 'Every challenge teaches you something. One new word can make the next round easier.'
-      }
+      lexMessage = this.getLexMessage(myAttempt.score, opponentAttempt?.score ?? null)
     }
 
     return view.render('pages/learner/challenge', {
@@ -440,6 +432,7 @@ export default class ChallengeInvitationsController {
       opponent,
       attempts,
       myAttempt,
+      hasOpponentAttempt: Boolean(opponentAttempt),
       allPlayersFinished,
       winnerName,
       lexWord,
@@ -457,6 +450,76 @@ export default class ChallengeInvitationsController {
       })),
       isOpponent: challenge.opponent_student_id === student.id,
     })
+  }
+
+  async status({ auth, params, response }: HttpContext) {
+    const user = auth.user as User
+    if (!user.studentId) return response.forbidden()
+
+    const student = await Student.query()
+      .where('id', user.studentId)
+      .whereNull('archivedAt')
+      .firstOrFail()
+    const challenge = await db
+      .from('challenge_invitations')
+      .where('id', params.id)
+      .where((query) =>
+        query.where('challenger_student_id', student.id).orWhere('opponent_student_id', student.id)
+      )
+      .first()
+
+    if (!challenge) return response.notFound('Challenge not found')
+
+    const attempts = await db
+      .from('challenge_attempts as attempts')
+      .join('students', 'students.id', 'attempts.student_id')
+      .where('attempts.challenge_id', challenge.id)
+      .select(
+        'attempts.student_id as studentId',
+        'attempts.score',
+        'students.full_name as studentName'
+      )
+    const myAttempt = attempts.find((attempt) => attempt.studentId === student.id)
+    const opponentAttempt = attempts.find((attempt) => attempt.studentId !== student.id)
+    const allPlayersFinished = challenge.status === 'completed' && attempts.length === 2
+    let winnerStudentId: number | null = null
+
+    if (allPlayersFinished && myAttempt && opponentAttempt) {
+      if (myAttempt.score > opponentAttempt.score) winnerStudentId = myAttempt.studentId
+      if (opponentAttempt.score > myAttempt.score) winnerStudentId = opponentAttempt.studentId
+    }
+
+    const snapshot = JSON.parse(challenge.challenge_data) as { rounds: { answer: string }[] }
+
+    return response.json({
+      status: challenge.status,
+      allPlayersFinished,
+      myAttempt: myAttempt ? { score: myAttempt.score } : null,
+      opponentAttempt: opponentAttempt
+        ? { score: opponentAttempt.score, studentName: opponentAttempt.studentName }
+        : null,
+      winnerStudentId,
+      lexMessage:
+        allPlayersFinished && myAttempt && opponentAttempt
+          ? this.getLexMessage(myAttempt.score, opponentAttempt.score)
+          : null,
+      answerKey: allPlayersFinished
+        ? snapshot.rounds.map((round, index) => ({ answer: round.answer, number: index + 1 }))
+        : [],
+    })
+  }
+
+  private getLexMessage(myScore: number, opponentScore: number | null) {
+    if (opponentScore === null) {
+      return 'Nice work getting your answers in. While your classmate finishes, let’s learn something new.'
+    }
+    if (myScore > opponentScore) {
+      return 'A friend once told me he wanted to join the Immortals—the members of the French Academy. I can’t promise eternal life, but after that win, you might be immortal in your opponent’s memory!'
+    }
+    if (myScore === opponentScore) {
+      return 'A tie! You both did well. Let’s add one more useful word to your English.'
+    }
+    return 'Every challenge teaches you something. One new word can make the next round easier.'
   }
 
   async accept({ auth, params, response, session }: HttpContext) {
