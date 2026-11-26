@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-US" data-theme="{{ request.plainCookie('app_theme', { defaultValue: 'light', encoded: false }) }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Challenge history · Spell</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+  </head>
+  <body class="min-h-dvh bg-[#f7f7f9] text-[#17171a] dark:bg-[#08080a] dark:text-[#ededee]">
+    @include('partials/flash_alerts')
+    @include('partials/lex_vocabulary_updates')
+    @include('partials/challenge_invitation_toast')
+    <header class="border-b border-[#e8e8ec] bg-white dark:border-[#222228] dark:bg-[#111114]">
+      <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+        <a href="/learn" class="text-xl font-extrabold tracking-tight">spell<span class="text-violet-700">.</span></a>
+        <a href="{{ route('learner.challenges.index') }}" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e2e2e8] px-3 text-xs font-semibold text-[#62646b] transition hover:bg-[#f3f3f5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:border-[#36363d] dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23]">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg>
+          Back to challenges
+        </a>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-12">
+      <section class="mb-7">
+        <p class="text-xs font-bold uppercase tracking-[0.15em] text-violet-700 dark:text-violet-300">Your activity</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Challenge history</h1>
+        <p class="mt-3 max-w-2xl text-sm leading-6 text-[#62646b] dark:text-[#b5b6bd]">Your completed challenges from the last 30 days. Older results are removed the next time you visit your challenges.</p>
+      </section>
+
+      @if(challenges.length)
+        <section class="space-y-3" aria-label="Completed challenges">
+          @each(challenge in challenges)
+            <a href="{{ route('learner.challenges.show', { id: challenge.id }) }}" class="block rounded-2xl border border-[#e8e8ec] bg-white p-4 shadow-sm transition hover:border-violet-300 hover:shadow-md dark:border-[#222228] dark:bg-[#111114] dark:hover:border-violet-900 sm:p-5">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex min-w-0 items-start gap-3">
+                  <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+                    @if(challenge.gameType === 'word_scramble')
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 3-3 3 3"/><path d="M7 4v12"/><path d="M4 17v3h6"/><path d="M14 5h6"/><path d="M14 12h6"/><path d="M14 19h6"/></svg>
+                    @else
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2a2.5 2.5 0 0 1 5 0c0 1.4-.8 2-1.5 2.8-.5.5-1 1.1-1 2.2"/><path d="M12 11v.01"/><path d="M5 8a7 7 0 1 0 14 0"/><path d="M12 15v7"/><path d="M8 22h8"/></svg>
+                    @end
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block truncate text-sm font-bold">{{ challenge.gameName }}</span>
+                    <span class="mt-1 block text-xs text-[#6b6f76] dark:text-[#a8a9b0]">{{ challenge.otherStudentName }} · {{ challenge.completedDate }}</span>
+                  </span>
+                </div>
+                <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">Completed</span>
+              </div>
+              <p class="mt-4 border-t border-[#ededf0] pt-3 text-xs font-medium text-[#62646b] dark:border-[#29292f] dark:text-[#c4c5cb]">
+                Your score: {{ challenge.myAttempt ? challenge.myAttempt.score : 0 }}/{{ challenge.totalRounds }}
+                <span class="px-1 text-[#b2b4ba]">·</span>
+                Opponent: {{ challenge.opponentAttempt ? challenge.opponentAttempt.score : 0 }}/{{ challenge.totalRounds }}
+              </p>
+            </a>
+          @end
+        </section>
+      @else
+        <section class="rounded-2xl border border-dashed border-[#d4d4db] bg-white px-6 py-12 text-center dark:border-[#36363d] dark:bg-[#111114]">
+          <span class="mx-auto grid size-12 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+            <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+          </span>
+          <h2 class="mt-4 text-sm font-semibold">No completed challenges yet</h2>
+          <p class="mt-1 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Once you finish a duel, its result will appear here for 30 days.</p>
+          <a href="{{ route('learner.challenges.index') }}" class="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800">Find a challenge</a>
+        </section>
+      @end
+    </main>
+  </body>
+</html>
