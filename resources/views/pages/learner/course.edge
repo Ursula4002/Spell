@@ -8,6 +8,7 @@
   </head>
   <body class="min-h-dvh bg-[#f7f7f9] text-[#17171a] dark:bg-[#08080a] dark:text-[#ededee]">
     @include('partials/flash_alerts')
+    @include('partials/lex_vocabulary_updates')
     <header x-data="{ menuOpen: false }" class="sticky top-0 z-20 border-b border-[#e8e8ec] bg-white/95 backdrop-blur dark:border-[#222228] dark:bg-[#111114]/95">
       <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
         <a href="{{ route('learner.dashboard') }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#62646b] transition hover:bg-[#f2f1f5] hover:text-violet-800 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23] dark:hover:text-violet-200">

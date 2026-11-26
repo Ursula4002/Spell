@@ -10,7 +10,8 @@ const roundsPerChallenge = 5
 type VocabularyGameEntry = {
   id: number
   term: string
-  teacherDefinition: string
+  teacherDefinition: string | null
+  exampleSentence?: string | null
 }
 
 function normalize(value: string) {
@@ -67,17 +68,28 @@ function scrambleTerm(term: string) {
 export function createChallengeSnapshot(
   gameType: ChallengeGameType,
   vocabularyEntries: VocabularyGameEntry[],
-  playedIds = new Set<string>()
+  usage = new Map<string, { count: number; lastUsedAt: number }>()
 ) {
-  const availableEntries = shuffle(
-    vocabularyEntries.filter((entry) => !playedIds.has(`vocabulary:${entry.id}`))
+  const distinctEntries = Array.from(
+    new Map(vocabularyEntries.map((entry) => [entry.id, entry])).values()
   )
-  const rounds = availableEntries.slice(0, roundsPerChallenge).map((entry) => {
+  const availableEntries = shuffle(distinctEntries).sort((first, second) => {
+    const firstUsage = usage.get(`vocabulary:${first.id}`) ?? { count: 0, lastUsedAt: 0 }
+    const secondUsage = usage.get(`vocabulary:${second.id}`) ?? { count: 0, lastUsedAt: 0 }
+    return firstUsage.count - secondUsage.count || firstUsage.lastUsedAt - secondUsage.lastUsedAt
+  })
+  const selectedEntries = availableEntries.slice(0, roundsPerChallenge)
+  while (selectedEntries.length < roundsPerChallenge && availableEntries.length) {
+    selectedEntries.push(availableEntries[selectedEntries.length % availableEntries.length])
+  }
+  const rounds = selectedEntries.map((entry) => {
     const answer = entry.term.trim()
     const shared = {
       id: `vocabulary:${entry.id}`,
       answer,
       acceptedAnswers: [answer],
+      definition: entry.teacherDefinition,
+      example: entry.exampleSentence ?? null,
     }
 
     if (gameType === 'word_scramble') {
@@ -94,7 +106,7 @@ export function createChallengeSnapshot(
     }
   })
 
-  if (rounds.length === 0) return null
+  if (rounds.length !== roundsPerChallenge) return null
 
   return { rounds }
 }

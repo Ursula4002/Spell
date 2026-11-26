@@ -2,6 +2,28 @@
 @source "../views/**/*.edge";
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+@keyframes lex-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-lex-message-in {
+  animation: lex-message-in 320ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-lex-message-in {
+    animation: none;
+  }
+}
+
 @theme {
   --animate-lex-welcome: lex-welcome 3.2s ease-in-out infinite;
 

@@ -4,7 +4,6 @@ import { createChallengeValidator, submitChallengeValidator } from '#validators/
 import {
   challengeGameNames,
   createChallengeSnapshot,
-  getPlayedContentIds,
   getPublicChallengeRounds,
   scoreChallenge,
   type ChallengeGameType,
@@ -14,7 +13,38 @@ import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class ChallengeInvitationsController {
-  async index({ auth, view }: HttpContext) {
+  async requestVocabulary({ auth, request, response, session }: HttpContext) {
+    const user = auth.user as User
+    if (!user.studentId) return response.forbidden()
+
+    const openRequest = await db
+      .from('vocabulary_requests')
+      .where('student_id', user.studentId)
+      .where('status', 'open')
+      .first()
+
+    if (!openRequest) {
+      const requestedAt = DateTime.now().toSQL()!
+      const latestVocabularyEntry = await db.from('vocabulary_entries').max('id as id').first()
+      await db.table('vocabulary_requests').insert({
+        student_id: user.studentId,
+        requested_by_user_id: user.id,
+        status: 'open',
+        created_at: requestedAt,
+      })
+      await db.from('students').where('id', user.studentId).update({ vocabulary_updates_seen_at: requestedAt, vocabulary_updates_seen_entry_id: Number(latestVocabularyEntry?.id ?? 0) })
+    }
+
+    session.flash('vocabularyRequestConfirmation', {
+      opponentStudentId: request.input('opponentStudentId'),
+      gameType: request.input('gameType'),
+      durationMinutes: request.input('durationMinutes'),
+    })
+    session.flash('success', 'Your teachers have been notified.')
+    return response.redirect().toRoute('learner.challenges.index')
+  }
+
+  async index({ auth, session, view }: HttpContext) {
     const user = auth.user as User
     const student = await Student.query()
       .where('id', user.studentId!)
@@ -30,6 +60,11 @@ export default class ChallengeInvitationsController {
       .whereNot('students.id', student.id)
       .select('students.id', 'students.full_name as fullName')
       .orderBy('students.full_name', 'asc')
+
+    const vocabularyEntryCount = await db
+      .from('vocabulary_entries')
+      .whereNotNull('teacher_definition')
+      .countDistinct('id as count')
 
     const invitations = await db
       .from('challenge_invitations as challenges')
@@ -118,6 +153,9 @@ export default class ChallengeInvitationsController {
       challenges,
       pendingCount,
       challengeInvitationMessage,
+      vocabularyEntryCount: Number(vocabularyEntryCount[0]?.count ?? 0),
+      challengeReusePrompt: session.flashMessages.get('challengeReusePrompt'),
+      vocabularyRequestConfirmation: session.flashMessages.get('vocabularyRequestConfirmation'),
     })
   }
 
@@ -158,32 +196,48 @@ export default class ChallengeInvitationsController {
     const vocabularyEntries = await db
       .from('vocabulary_entries')
       .whereNotNull('teacher_definition')
-      .select('id', 'term', 'teacher_definition as teacherDefinition')
+      .select('id', 'term', 'teacher_definition as teacherDefinition', 'example_sentence as exampleSentence')
 
     if (vocabularyEntries.length === 0) {
       session.flash('error', 'Your teacher has not added vocabulary for challenges yet.')
       return response.redirect().toRoute('learner.challenges.index')
     }
 
-    const studentIds = [student.id, opponent.id]
+    if (vocabularyEntries.length < 5 && request.input('reuseVocabulary') !== 'true') {
+      session.flash('challengeReusePrompt', {
+        opponentStudentId,
+        gameType,
+        durationMinutes,
+        availableCount: vocabularyEntries.length,
+      })
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
     const playedChallenges = await db
       .from('challenge_invitations')
-      .whereIn('status', ['pending', 'accepted', 'completed'])
-      .where((query) =>
-        query
-          .whereIn('challenger_student_id', studentIds)
-          .orWhereIn('opponent_student_id', studentIds)
-      )
-      .select('challenge_data as challengeData')
-    const playedIds = getPlayedContentIds(
-      playedChallenges.map((challenge) => challenge.challengeData)
-    )
-    const snapshot = createChallengeSnapshot(gameType, vocabularyEntries, playedIds)
+      .where('status', 'completed')
+      .select('challenge_data as challengeData', 'completed_at as completedAt')
+      .orderBy('completed_at', 'asc')
+    const usage = new Map<string, { count: number; lastUsedAt: number }>()
+    for (const challenge of playedChallenges) {
+      try {
+        const data = JSON.parse(challenge.challengeData) as { rounds?: Array<{ id?: string }> }
+        const usedIds = new Set((data.rounds ?? []).map((round) => round.id).filter(Boolean))
+        const completedAt = challenge.completedAt ? new Date(challenge.completedAt).getTime() : 0
+        for (const id of usedIds) {
+          const previous = usage.get(id!) ?? { count: 0, lastUsedAt: 0 }
+          usage.set(id!, { count: previous.count + 1, lastUsedAt: completedAt })
+        }
+      } catch {
+        // Ignore malformed or legacy snapshots.
+      }
+    }
+    const snapshot = createChallengeSnapshot(gameType, vocabularyEntries, usage)
 
     if (!snapshot) {
       session.flash(
         'error',
-        'All current teacher-selected terms have already been used or reserved for this pair. Your teacher can add more vocabulary.'
+        'A challenge needs five different vocabulary entries. Ask your teacher to add at least five entries with definitions before starting a challenge.'
       )
       return response.redirect().toRoute('learner.challenges.index')
     }
@@ -238,6 +292,7 @@ export default class ChallengeInvitationsController {
     ])
     const gameType = challenge.game_type as ChallengeGameType
     const myAttempt = attempts.find((attempt) => attempt.studentId === student.id)
+    const opponentAttempt = attempts.find((attempt) => attempt.studentId !== student.id)
     const allPlayersFinished = attempts.length === 2
     const snapshot = JSON.parse(challenge.challenge_data) as NonNullable<
       ReturnType<typeof createChallengeSnapshot>
@@ -253,6 +308,35 @@ export default class ChallengeInvitationsController {
       if (attempts[1].score > attempts[0].score) winnerName = attempts[1].studentName
     }
 
+    let lexWord: { id: number; term: string; definition: string | null; example: string | null } | null = null
+    let lexMessage = ''
+    if (myAttempt) {
+      const challengeEntryIds = snapshot.rounds
+        .map((round) => Number(round.id?.replace('vocabulary:', '')))
+        .filter(Number.isSafeInteger)
+      const vocabularyCandidates = await db
+        .from('vocabulary_entries')
+        .whereNotNull('teacher_definition')
+        .whereNotIn('id', challengeEntryIds)
+        .select('id', 'term', 'teacher_definition as definition', 'example_sentence as example')
+        .orderBy('id', 'asc')
+
+      if (vocabularyCandidates.length) {
+        const stableIndex = (Number(challenge.id) + Number(student.id)) % vocabularyCandidates.length
+        lexWord = vocabularyCandidates[stableIndex]
+      }
+
+      if (!allPlayersFinished) {
+        lexMessage = 'Nice work getting your answers in. While your classmate finishes, let’s learn something new.'
+      } else if (myAttempt.score > (opponentAttempt?.score ?? 0)) {
+        lexMessage = 'A friend once told me he wanted to join the Immortals—the members of the French Academy. I can’t promise eternal life, but after that win, you might be immortal in your opponent’s memory!'
+      } else if (myAttempt.score === opponentAttempt?.score) {
+        lexMessage = 'A tie! You both did well. Let’s add one more useful word to your English.'
+      } else {
+        lexMessage = 'Every challenge teaches you something. One new word can make the next round easier.'
+      }
+    }
+
     return view.render('pages/learner/challenge', {
       student,
       challenge,
@@ -262,6 +346,8 @@ export default class ChallengeInvitationsController {
       myAttempt,
       allPlayersFinished,
       winnerName,
+      lexWord,
+      lexMessage,
       answerKey: allPlayersFinished
         ? snapshot.rounds.map((round, index) => ({ answer: round.answer, number: index + 1 }))
         : [],

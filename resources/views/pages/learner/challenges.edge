@@ -8,7 +8,59 @@
   </head>
   <body class="min-h-dvh bg-[#f7f7f9] text-[#17171a] dark:bg-[#08080a] dark:text-[#ededee]">
     @include('partials/flash_alerts')
+    @include('partials/lex_vocabulary_updates')
     @include('partials/challenge_invitation_toast')
+    @if(challengeReusePrompt)
+      <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" role="presentation">
+        <section role="dialog" aria-modal="true" aria-labelledby="reuse-vocabulary-title" class="relative mt-16 w-full max-w-md rounded-2xl border border-violet-200 bg-white p-6 pt-16 shadow-2xl dark:border-violet-900 dark:bg-[#111114] sm:mt-20">
+          <a href="{{ route('learner.challenges.index') }}" aria-label="Close vocabulary notice" class="absolute right-3 top-3 grid size-9 place-items-center rounded-lg text-[#777980] transition hover:bg-[#f1f1f4] hover:text-[#17171a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:hover:bg-[#25252b] dark:hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12"/><path d="m6 6 12 12"/></svg>
+          </a>
+          <img src="/images/auth/lex-explore.png" alt="" aria-hidden="true" class="absolute -top-20 left-1/2 h-36 w-28 -translate-x-1/2 object-contain drop-shadow-lg motion-safe:animate-lex-welcome motion-reduce:animate-none sm:-top-24 sm:h-44 sm:w-32" />
+          <div class="mx-auto grid size-9 place-items-center rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
+          <p class="mt-2 text-center text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">A note from Lex</p>
+          <h2 id="reuse-vocabulary-title" class="mt-2 text-center text-lg font-bold">We’re running short on words!</h2>
+          <p class="mt-2 text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">We have {{ challengeReusePrompt.availableCount }} different words for now. Your teacher can add more, or we can bring some old words back for this challenge.</p>
+          <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            @form({ route: 'learner.vocabulary_requests.store', method: 'POST' })
+              <input type="hidden" name="opponentStudentId" value="{{ challengeReusePrompt.opponentStudentId }}" />
+              <input type="hidden" name="gameType" value="{{ challengeReusePrompt.gameType }}" />
+              <input type="hidden" name="durationMinutes" value="{{ challengeReusePrompt.durationMinutes }}" />
+              <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-[#e2e2e8] px-4 text-sm font-semibold text-[#62646b] dark:border-[#36363d] dark:text-[#c4c5cb]">Ask my teachers</button>
+            @end
+            @form({ route: 'learner.challenges.store', method: 'POST' })
+              <input type="hidden" name="opponentStudentId" value="{{ challengeReusePrompt.opponentStudentId }}" />
+              <input type="hidden" name="gameType" value="{{ challengeReusePrompt.gameType }}" />
+              <input type="hidden" name="durationMinutes" value="{{ challengeReusePrompt.durationMinutes }}" />
+              <input type="hidden" name="reuseVocabulary" value="true" />
+              <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white hover:bg-violet-800">Continue with reused words</button>
+            @end
+          </div>
+        </section>
+      </div>
+    @end
+    @if(vocabularyRequestConfirmation)
+      <div class="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" role="presentation">
+        <section role="dialog" aria-modal="true" aria-labelledby="request-sent-title" class="animate-lex-message-in relative mt-20 w-full max-w-md rounded-2xl border border-violet-200 bg-white p-6 pt-20 shadow-2xl dark:border-violet-900 dark:bg-[#111114] sm:mt-24 sm:pt-24">
+          <a href="{{ route('learner.challenges.index') }}" aria-label="Close Lex message" class="absolute right-3 top-3 grid size-9 place-items-center rounded-lg text-[#777980] hover:bg-[#f1f1f4] dark:hover:bg-[#25252b]">×</a>
+          <img src="/images/auth/lex-wink.png" alt="" aria-hidden="true" class="absolute -top-20 left-1/2 h-36 w-28 -translate-x-1/2 object-contain drop-shadow-lg motion-safe:animate-lex-welcome motion-reduce:animate-none sm:-top-24 sm:h-44 sm:w-32" />
+          <div class="mx-auto mb-3 grid size-9 place-items-center rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div>
+          <p class="text-center text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">A note from Lex</p>
+          <h2 id="request-sent-title" class="mt-2 text-center text-lg font-bold">Your teachers have been notified!</h2>
+          <p class="mt-2 text-center text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">Would you like to reuse some old words for this challenge, or wait until your teachers add more?</p>
+          <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+            <a href="{{ route('learner.challenges.index') }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#e2e2e8] px-4 text-sm font-semibold text-[#62646b] dark:border-[#36363d] dark:text-[#c4c5cb]">Wait for new words</a>
+            @form({ route: 'learner.challenges.store', method: 'POST' })
+              <input type="hidden" name="opponentStudentId" value="{{ vocabularyRequestConfirmation.opponentStudentId }}" />
+              <input type="hidden" name="gameType" value="{{ vocabularyRequestConfirmation.gameType }}" />
+              <input type="hidden" name="durationMinutes" value="{{ vocabularyRequestConfirmation.durationMinutes }}" />
+              <input type="hidden" name="reuseVocabulary" value="true" />
+              <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white">Reuse old words</button>
+            @end
+          </div>
+        </section>
+      </div>
+    @end
     <header x-data="{ menuOpen: false }" class="sticky top-0 z-20 border-b border-[#e8e8ec] bg-white/95 backdrop-blur dark:border-[#222228] dark:bg-[#111114]/95">
       <div class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:px-8">
         <a href="{{ route('learner.dashboard') }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#62646b] transition hover:bg-[#f2f1f5] hover:text-violet-800 dark:text-[#c4c5cb] dark:hover:bg-[#1e1f23] dark:hover:text-violet-200">

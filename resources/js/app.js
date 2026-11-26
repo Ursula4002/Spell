@@ -18,6 +18,74 @@ Alpine.data('alert', function () {
   }
 })
 
+Alpine.data('vocabularyRequestNotifications', function (initialCount) {
+  return {
+    count: initialCount,
+    notices: [],
+    pollTimer: null,
+    async poll() {
+      try {
+        const response = await fetch('/dashboard/vocabulary-requests/notifications', {
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin',
+        })
+        if (!response.ok) return
+        const result = await response.json()
+        this.count = result.count
+        this.notices.push(...result.notices)
+        this.notices = this.notices.slice(-3)
+      } catch {}
+    },
+    init() {
+      this.pollTimer = window.setInterval(() => this.poll(), 8000)
+      this.poll()
+    },
+    destroy() {
+      window.clearInterval(this.pollTimer)
+    },
+    dismiss(id) {
+      this.notices = this.notices.filter((notice) => notice.id !== id)
+    },
+  }
+})
+
+Alpine.data('lexVocabularyUpdates', function () {
+  return {
+    notices: [],
+    timer: null,
+    async checkForUpdates() {
+      try {
+        const response = await fetch('/learn/vocabulary-updates', {
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin',
+        })
+        if (!response.ok) return
+        const { entries } = await response.json()
+        if (!entries?.length) return
+        const preview = entries.slice(0, 3).map((entry) => entry.term).join(', ')
+        const id = `${Date.now()}-${entries[0].id}`
+        this.notices.push({ id, preview, visible: true })
+        this.notices = this.notices.slice(-2)
+        window.setTimeout(() => this.dismiss(id), 10000)
+      } catch {}
+    },
+    init() {
+      this.timer = window.setInterval(() => this.checkForUpdates(), 20000)
+      this.checkForUpdates()
+    },
+    destroy() {
+      window.clearInterval(this.timer)
+    },
+    dismiss(id) {
+      const notice = this.notices.find((item) => item.id === id)
+      if (notice) notice.visible = false
+      window.setTimeout(() => {
+        this.notices = this.notices.filter((item) => item.id !== id)
+      }, 350)
+    },
+  }
+})
+
 Alpine.data('authWelcomeToast', function () {
   return {
     visible: false,
