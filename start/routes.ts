@@ -22,6 +22,7 @@ const LearnerController = () => import('#controllers/learner_controller')
 const ChallengeInvitationsController = () => import('#controllers/challenge_invitations_controller')
 const VocabularyController = () => import('#controllers/vocabulary_controller')
 const VocabularyRequestsController = () => import('#controllers/vocabulary_requests_controller')
+const GamesController = () => import('#controllers/games_controller')
 
 router
   .get('/', async ({ auth, response }) => {
@@ -160,7 +161,7 @@ router
     router
       .delete('/dashboard/vocabulary/entries/:id', [VocabularyController, 'destroyEntry'])
       .as('vocabulary.entries.destroy')
-    router.on('/dashboard/games').render('pages/dashboard/games').as('games')
+    router.get('/dashboard/games', [GamesController, 'index']).as('games')
     router.on('/dashboard/settings').render('pages/dashboard/settings').as('settings')
   })
   .use(middleware.auth())
