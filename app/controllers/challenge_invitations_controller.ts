@@ -13,6 +13,37 @@ import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
 
 export default class ChallengeInvitationsController {
+  async requestVocabulary({ auth, request, response, session }: HttpContext) {
+    const user = auth.user as User
+    if (!user.studentId) return response.forbidden()
+
+    const openRequest = await db
+      .from('vocabulary_requests')
+      .where('student_id', user.studentId)
+      .where('status', 'open')
+      .first()
+
+    if (!openRequest) {
+      const requestedAt = DateTime.now().toSQL()!
+      const latestVocabularyEntry = await db.from('vocabulary_entries').max('id as id').first()
+      await db.table('vocabulary_requests').insert({
+        student_id: user.studentId,
+        requested_by_user_id: user.id,
+        status: 'open',
+        created_at: requestedAt,
+      })
+      await db.from('students').where('id', user.studentId).update({ vocabulary_updates_seen_at: requestedAt, vocabulary_updates_seen_entry_id: Number(latestVocabularyEntry?.id ?? 0) })
+    }
+
+    session.flash('vocabularyRequestConfirmation', {
+      opponentStudentId: request.input('opponentStudentId'),
+      gameType: request.input('gameType'),
+      durationMinutes: request.input('durationMinutes'),
+    })
+    session.flash('success', 'Your teachers have been notified.')
+    return response.redirect().toRoute('learner.challenges.index')
+  }
+
   async index({ auth, session, view }: HttpContext) {
     const user = auth.user as User
     const student = await Student.query()
@@ -124,6 +155,7 @@ export default class ChallengeInvitationsController {
       challengeInvitationMessage,
       vocabularyEntryCount: Number(vocabularyEntryCount[0]?.count ?? 0),
       challengeReusePrompt: session.flashMessages.get('challengeReusePrompt'),
+      vocabularyRequestConfirmation: session.flashMessages.get('vocabularyRequestConfirmation'),
     })
   }
 

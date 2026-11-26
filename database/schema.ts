@@ -132,7 +132,7 @@ export class LessonSchema extends BaseModel {
 }
 
 export class StudentSchema extends BaseModel {
-  static $columns = ['archivedAt', 'createdAt', 'email', 'fullName', 'id', 'teacherId', 'updatedAt'] as const
+  static $columns = ['archivedAt', 'createdAt', 'email', 'fullName', 'id', 'teacherId', 'updatedAt', 'vocabularyUpdatesSeenAt', 'vocabularyUpdatesSeenEntryId'] as const
   $columns = StudentSchema.$columns
   @column.dateTime()
   declare archivedAt: DateTime | null
@@ -148,6 +148,10 @@ export class StudentSchema extends BaseModel {
   declare teacherId: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column.dateTime()
+  declare vocabularyUpdatesSeenAt: DateTime | null
+  @column()
+  declare vocabularyUpdatesSeenEntryId: number | null
 }
 
 export class UserSchema extends BaseModel {
@@ -197,7 +201,7 @@ export class VocabularyCategorySchema extends BaseModel {
 }
 
 export class VocabularyEntrySchema extends BaseModel {
-  static $columns = ['categoryId', 'createdAt', 'createdBy', 'definitionIndex', 'entryType', 'exampleSentence', 'id', 'normalizedTerm', 'sourceName', 'sourceUrl', 'teacherDefinition', 'term', 'updatedAt'] as const
+  static $columns = ['categoryId', 'createdAt', 'createdBy', 'definitionIndex', 'entryType', 'exampleSentence', 'id', 'normalizedTerm', 'teacherDefinition', 'term', 'updatedAt'] as const
   $columns = VocabularyEntrySchema.$columns
   @column()
   declare categoryId: number
@@ -216,13 +220,38 @@ export class VocabularyEntrySchema extends BaseModel {
   @column()
   declare normalizedTerm: string
   @column()
-  declare sourceName: string | null
-  @column()
-  declare sourceUrl: string | null
-  @column()
   declare teacherDefinition: string | null
   @column()
   declare term: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class VocabularyRequestSchema extends BaseModel {
+  static $columns = ['assignedAt', 'assignedByUserId', 'assignedTeacherUserId', 'assignmentSeenAt', 'createdAt', 'fulfilledAt', 'id', 'remindedAt', 'reminderSeenAt', 'requestedByUserId', 'status', 'studentId'] as const
+  $columns = VocabularyRequestSchema.$columns
+  @column.dateTime()
+  declare assignedAt: DateTime | null
+  @column()
+  declare assignedByUserId: number | null
+  @column()
+  declare assignedTeacherUserId: number | null
+  @column.dateTime()
+  declare assignmentSeenAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare fulfilledAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare remindedAt: DateTime | null
+  @column.dateTime()
+  declare reminderSeenAt: DateTime | null
+  @column()
+  declare requestedByUserId: number
+  @column()
+  declare status: string
+  @column()
+  declare studentId: number
 }

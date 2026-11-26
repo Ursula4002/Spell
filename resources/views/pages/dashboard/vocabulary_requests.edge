@@ -1,0 +1,41 @@
+@layouts.app({ title: 'Vocabulary requests' })
+  <a href="{{ route('dashboard') }}" class="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs font-medium text-[#6b6f76] transition hover:bg-[#f0eff4] hover:text-[#0a0a0b] dark:hover:bg-[#1e1f23] dark:hover:text-[#ededee]"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/><path d="M9 12H4"/></svg>Back to overview</a>
+  <section class="mb-6">
+    <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-violet-700 dark:text-violet-300">Learning library</p>
+    <h1 class="text-[clamp(27px,3vw,34px)] font-semibold leading-tight tracking-[-0.045em]">Vocabulary requests</h1>
+    <p class="mt-2 text-sm text-[#6b6f76]">Students ask for more words and expressions to use in challenges.</p>
+  </section>
+  <section class="divide-y divide-[#ededee] rounded-[14px] border border-[#ededee] bg-white px-5 dark:divide-[#1e1f23] dark:border-[#1e1f23] dark:bg-[#111114]">
+    @if(requests.length)
+      @each(item in requests)
+        <div class="flex flex-wrap items-center gap-3 py-4">
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18V5a2 2 0 0 1 2-2h4a3 3 0 0 1 3 3 3 3 0 0 1 3-3h4a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1h-5a3 3 0 0 0-3 3 3 3 0 0 0-3-3H4a1 1 0 0 1-1-1Z"/></svg></span>
+          <div class="min-w-0 flex-1"><p class="text-sm font-semibold">{{ item.studentName }} is asking for more vocabulary</p><p class="mt-1 text-xs text-[#6b6f76]">{{ item.assignmentLabel }} · {{ item.createdAt }}</p></div>
+          @if(isOwner && teachers.length)
+            @form({ route: 'vocabulary.requests.assign', routeParams: { id: item.id }, method: 'POST' })
+              <label class="sr-only" for="teacher-{{ item.id }}">Assign teacher</label>
+              <select id="teacher-{{ item.id }}" name="teacherId" required class="min-h-9 rounded-lg border border-[#e2e2e8] bg-white px-2 text-xs dark:border-[#36363d] dark:bg-[#0b0b0d]">
+                <option value="">Assign teacher…</option>
+                @each(teacher in teachers)
+                  <option value="{{ teacher.id }}">{{ teacher.fullName }}</option>
+                @end
+              </select>
+              <button type="submit" class="inline-flex min-h-9 items-center rounded-lg border border-[#e2e2e8] px-3 text-xs font-semibold dark:border-[#36363d]">Assign</button>
+            @end
+          @end
+          @if(isOwner && item.assignedTeacher)
+            @form({ route: 'vocabulary.requests.remind', routeParams: { id: item.id }, method: 'POST' })
+              <button type="submit" class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-amber-200 px-3 text-xs font-semibold text-amber-800 dark:border-amber-900 dark:text-amber-300"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8a6 6 0 0 0-12 0c0 4.499-1.411 5.956-2.738 7.326"/></svg>Remind teacher</button>
+            @end
+          @end
+          <a href="{{ route('vocabulary') }}" class="inline-flex min-h-9 items-center rounded-lg border border-[#e2e2e8] px-3 text-xs font-semibold text-violet-800 dark:border-[#36363d] dark:text-violet-200">Add vocabulary</a>
+          @form({ route: 'vocabulary.requests.fulfill', routeParams: { id: item.id }, method: 'POST' })
+            <button type="submit" class="inline-flex min-h-9 items-center rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white">Mark done</button>
+          @end
+        </div>
+      @end
+    @else
+      <p class="py-8 text-sm text-[#6b6f76]">There are no open vocabulary requests.</p>
+    @end
+  </section>
+@end

@@ -20,7 +20,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('dumper')
   </head>
-  <body class="grid h-dvh grid-cols-[248px_minmax(0,1fr)] overflow-hidden bg-[#f5f5f6] text-[#0a0a0b] dark:bg-[#08080a] dark:text-[#ededee] max-[680px]:block max-[680px]:h-auto max-[680px]:min-h-dvh max-[680px]:overflow-x-hidden max-[680px]:overflow-y-auto">
+  <body x-data="vocabularyRequestNotifications({{ vocabularyRequestCount ?? 0 }})" class="grid h-dvh grid-cols-[248px_minmax(0,1fr)] overflow-hidden bg-[#f5f5f6] text-[#0a0a0b] dark:bg-[#08080a] dark:text-[#ededee] max-[680px]:block max-[680px]:h-auto max-[680px]:min-h-dvh max-[680px]:overflow-x-hidden max-[680px]:overflow-y-auto">
     <aside x-data="{ menuOpen: false }" class="flex h-dvh min-h-0 flex-col overflow-y-auto border-r border-[#ededee] bg-white px-4 pb-4 pt-6 dark:border-[#1e1f23] dark:bg-[#111114] max-[680px]:mb-0 max-[680px]:h-auto max-[680px]:min-h-0 max-[680px]:overflow-visible max-[680px]:border-r-0 max-[680px]:border-b max-[680px]:px-3.5 max-[680px]:pb-2.5 max-[680px]:pt-3">
       <div class="mb-9 flex items-center justify-between px-2 max-[680px]:mb-0">
         <a class="flex min-w-0 items-center gap-3" href="/dashboard" aria-label="Spell teacher dashboard">
@@ -64,9 +64,10 @@
 
         <div class="mb-2 mt-2 px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#a4a8af]">Learning</div>
         <nav class="flex flex-col gap-1" aria-label="Learning">
-          @navLink({ route: 'workshops', exact: true, class: navItemClass })
-            @svg('lucide:calendar-days', { width: 18, height: 18 })
-            <span>Workshops</span>
+          @navLink({ route: 'vocabulary.requests', exact: true, class: navItemClass })
+            @svg('lucide:bell-ring', { width: 18, height: 18 })
+            <span>Vocabulary requests</span>
+            <span x-show="count > 0" x-cloak x-text="count" class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-violet-700 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white" aria-label="Open vocabulary request count"></span>
           @end
           @navLink({ route: 'vocabulary', exact: true, class: navItemClass })
             @svg('lucide:book-a', { width: 18, height: 18 })
@@ -126,5 +127,14 @@
       <main class="mx-auto w-full max-w-[1240px] flex-1 px-10 py-[42px] max-[900px]:px-6 max-[900px]:py-[34px] max-[680px]:px-4 {{ pageMobileSpacing }}">{{{ await $slots.main() }}}</main>
     </div>
     @include('partials/flash_alerts')
+    <div class="fixed right-4 top-20 z-[60] w-[min(24rem,calc(100vw-2rem))] space-y-2" aria-live="polite">
+      <template x-for="notice in notices" x-bind:key="notice.id">
+        <div x-data="{ visible: true }" x-show="visible" x-transition.opacity.duration.300ms class="animate-lex-message-in flex items-start gap-3 rounded-xl border border-violet-200 bg-white p-4 shadow-xl dark:border-violet-900 dark:bg-[#17151e]" role="status">
+          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8a6 6 0 0 0-12 0c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>
+          <div class="min-w-0 flex-1"><p class="text-xs font-bold text-violet-800 dark:text-violet-200">Vocabulary task</p><p class="mt-1 text-sm leading-5" x-text="notice.message"></p><a href="{{ route('vocabulary.requests') }}" class="mt-2 inline-flex text-xs font-semibold text-violet-700 underline dark:text-violet-300">View request</a></div>
+          <button type="button" x-on:click="$root.dismiss(notice.id)" aria-label="Dismiss notification" class="grid size-7 shrink-0 place-items-center rounded-md text-[#777980] hover:bg-[#f1f1f4] dark:hover:bg-[#25252b]">×</button>
+        </div>
+      </template>
+    </div>
   </body>
 </html>

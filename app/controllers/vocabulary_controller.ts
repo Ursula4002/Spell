@@ -31,6 +31,28 @@ function slugify(value: string) {
 }
 
 export default class VocabularyController {
+  async learnerUpdates({ auth }: HttpContext) {
+    const user = auth.user as User
+    const student = await db.from('students').where('id', user.studentId!).first()
+    const latestEntry = await db.from('vocabulary_entries').max('id as id').first()
+    const latestEntryId = Number(latestEntry?.id ?? 0)
+    const seenEntryId = Number(student.vocabulary_updates_seen_entry_id ?? 0)
+    if (student.vocabulary_updates_seen_entry_id === null) {
+      await db.from('students').where('id', student.id).update({ vocabulary_updates_seen_entry_id: latestEntryId })
+      return { entries: [] }
+    }
+
+    const entries = await db
+      .from('vocabulary_entries')
+      .whereNotNull('teacher_definition')
+      .where('id', '>', seenEntryId)
+      .select('id', 'term')
+      .orderBy('id', 'desc')
+      .limit(5)
+    await db.from('students').where('id', student.id).update({ vocabulary_updates_seen_entry_id: latestEntryId })
+    return { entries }
+  }
+
   async teacherIndex({ request, view }: HttpContext) {
     const categoryRows = await db
       .from('vocabulary_categories as categories')
@@ -161,8 +183,6 @@ export default class VocabularyController {
       definition_index: definitionIndex ?? null,
       teacher_definition: teacherDefinition || null,
       example_sentence: exampleSentence || null,
-      source_name: definitionIndex !== undefined ? 'Merriam-Webster' : null,
-      source_url: null,
       created_by: (auth.user as User).id,
       created_at: DateTime.now().toSQL()!,
     })
@@ -236,8 +256,6 @@ export default class VocabularyController {
           normalizeTerm(currentEntry.term) === normalizedTerm ? currentEntry.definition_index : null,
         teacher_definition: teacherDefinition || null,
         example_sentence: exampleSentence || null,
-        source_name: null,
-        source_url: null,
         updated_at: DateTime.now().toSQL()!,
       })
 

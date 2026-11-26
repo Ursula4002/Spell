@@ -21,6 +21,7 @@ const PasswordController = () => import('#controllers/password_controller')
 const LearnerController = () => import('#controllers/learner_controller')
 const ChallengeInvitationsController = () => import('#controllers/challenge_invitations_controller')
 const VocabularyController = () => import('#controllers/vocabulary_controller')
+const VocabularyRequestsController = () => import('#controllers/vocabulary_requests_controller')
 
 router
   .get('/', async ({ auth, response }) => {
@@ -49,6 +50,7 @@ router
     router
       .get('/learn/words', [VocabularyController, 'learnerIndex'])
       .as('learner.vocabulary.index')
+    router.get('/learn/vocabulary-updates', [VocabularyController, 'learnerUpdates']).as('learner.vocabulary.updates')
     router
       .get('/learn/words/:id', [VocabularyController, 'learnerShow'])
       .as('learner.vocabulary.show')
@@ -58,6 +60,9 @@ router
     router
       .post('/learn/challenges', [ChallengeInvitationsController, 'store'])
       .as('learner.challenges.store')
+    router
+      .post('/learn/vocabulary-requests', [ChallengeInvitationsController, 'requestVocabulary'])
+      .as('learner.vocabulary_requests.store')
     router
       .get('/learn/challenges/:id', [ChallengeInvitationsController, 'show'])
       .as('learner.challenges.show')
@@ -131,7 +136,9 @@ router
         'move',
       ])
       .as('lesson_content_blocks.move')
-    router.on('/dashboard/workshops').render('pages/dashboard/workshops').as('workshops')
+    router.get('/dashboard/vocabulary-requests', [VocabularyRequestsController, 'index']).as('vocabulary.requests')
+    router.get('/dashboard/vocabulary-requests/notifications', [VocabularyRequestsController, 'notifications']).as('vocabulary.requests.notifications')
+    router.post('/dashboard/vocabulary-requests/:id/fulfill', [VocabularyRequestsController, 'fulfill']).as('vocabulary.requests.fulfill')
     router
       .get('/dashboard/vocabulary', [VocabularyController, 'teacherIndex'])
       .as('vocabulary')
@@ -155,12 +162,15 @@ router
   })
   .use(middleware.auth())
   .use(middleware.role({ role: 'teacher' }))
+  .use(middleware.vocabularyRequestsBadge())
 
 router
   .group(() => {
     router.get('/dashboard/teachers', [TeachersController, 'index']).as('teachers')
     router.post('/dashboard/teachers', [TeachersController, 'store']).as('teachers.store')
     router.get('/dashboard/teachers/:id', [TeachersController, 'show']).as('teachers.show')
+    router.post('/dashboard/vocabulary-requests/:id/assign', [VocabularyRequestsController, 'assign']).as('vocabulary.requests.assign')
+    router.post('/dashboard/vocabulary-requests/:id/remind', [VocabularyRequestsController, 'remind']).as('vocabulary.requests.remind')
     router.put('/dashboard/teachers/:id', [TeachersController, 'update']).as('teachers.update')
     router
       .post('/dashboard/teachers/:id/account/password', [
@@ -182,3 +192,4 @@ router
   .use(middleware.auth())
   .use(middleware.role({ role: 'teacher' }))
   .use(middleware.owner())
+  .use(middleware.vocabularyRequestsBadge())
