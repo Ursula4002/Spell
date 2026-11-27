@@ -8,7 +8,7 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class ChallengeAttemptSchema extends BaseModel {
-  static $columns = ['answers', 'challengeId', 'completedAt', 'createdAt', 'id', 'score', 'studentId'] as const
+  static $columns = ['answers', 'challengeId', 'completedAt', 'createdAt', 'id', 'resultNotifiedAt', 'score', 'studentId'] as const
   $columns = ChallengeAttemptSchema.$columns
   @column()
   declare answers: string
@@ -20,6 +20,8 @@ export class ChallengeAttemptSchema extends BaseModel {
   declare createdAt: DateTime
   @column({ isPrimary: true })
   declare id: number
+  @column.dateTime()
+  declare resultNotifiedAt: DateTime | null
   @column()
   declare score: number
   @column()
