@@ -187,6 +187,7 @@ export default class ChallengeInvitationsController {
       student,
       opponents,
       challenges: displayedChallenges,
+      challengeResultMessage: null,
       olderChallengeCount: Math.max(
         Number(olderChallengeCount[0]?.count ?? 0) - recentCompletedInvitations.length,
         0
@@ -247,7 +248,12 @@ export default class ChallengeInvitationsController {
       myAttempt: attempts.find((attempt) => attempt.challengeId === challenge.id && attempt.studentId === student.id),
       opponentAttempt: attempts.find((attempt) => attempt.challengeId === challenge.id && attempt.studentId !== student.id),
     }))
-    return view.render('pages/learner/challenge_history', { student, challenges: history })
+    return view.render('pages/learner/challenge_history', {
+      student,
+      challenges: history,
+      challengeInvitationMessage: null,
+      challengeResultMessage: null,
+    })
   }
 
   private async purgeOldHistory() {
@@ -390,6 +396,7 @@ export default class ChallengeInvitationsController {
     const myAttempt = attempts.find((attempt) => attempt.studentId === student.id)
     const opponentAttempt = attempts.find((attempt) => attempt.studentId !== student.id)
     const allPlayersFinished = attempts.length === 2
+    if (allPlayersFinished) await this.markChallengeResultSeen(challenge.id, student.id)
     const snapshot = JSON.parse(challenge.challenge_data) as NonNullable<
       ReturnType<typeof createChallengeSnapshot>
     > & { durationSeconds?: number }
@@ -482,6 +489,7 @@ export default class ChallengeInvitationsController {
     const myAttempt = attempts.find((attempt) => attempt.studentId === student.id)
     const opponentAttempt = attempts.find((attempt) => attempt.studentId !== student.id)
     const allPlayersFinished = challenge.status === 'completed' && attempts.length === 2
+    if (allPlayersFinished) await this.markChallengeResultSeen(challenge.id, student.id)
     let winnerStudentId: number | null = null
 
     if (allPlayersFinished && myAttempt && opponentAttempt) {
@@ -520,6 +528,15 @@ export default class ChallengeInvitationsController {
       return 'A tie! You both did well. Let’s add one more useful word to your English.'
     }
     return 'Every challenge teaches you something. One new word can make the next round easier.'
+  }
+
+  private async markChallengeResultSeen(challengeId: number, studentId: number) {
+    await db
+      .from('challenge_attempts')
+      .where('challenge_id', challengeId)
+      .where('student_id', studentId)
+      .whereNull('result_notified_at')
+      .update({ result_notified_at: DateTime.now().toSQL()! })
   }
 
   async accept({ auth, params, response, session }: HttpContext) {
@@ -629,6 +646,7 @@ export default class ChallengeInvitationsController {
         .from('challenge_invitations')
         .where('id', challenge.id)
         .update({ status: 'completed', completed_at: now })
+      await this.markChallengeResultSeen(challenge.id, Number(user.studentId))
     }
 
     session.flash('success', 'Your answers are in! Check back when your opponent has played.')

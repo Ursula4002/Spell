@@ -1,13 +1,26 @@
-@if(challengeInvitationMessage)
+@if(challengeInvitationMessage || challengeResultMessage)
   <div class="flash-container challenge-invitation-container">
-    <div class="auth-welcome-toast" role="status" aria-live="polite" data-auth-stage="challenge-invitation" x-data="authWelcomeToast" x-show="visible" x-transition.opacity.duration.300ms x-cloak>
-      <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="auth-welcome-toast__lex motion-safe:animate-lex-welcome motion-reduce:animate-none" />
-      <div class="min-w-0 flex-1">
-        <p class="auth-welcome-toast__title">A challenge invitation!</p>
-        <p class="auth-welcome-toast__message">{{ challengeInvitationMessage }}</p>
-        <a href="{{ route('learner.challenges.index') }}" class="mt-1 inline-flex text-xs font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300">See your invitations</a>
+    @if(challengeResultMessage)
+      <div class="auth-welcome-toast" role="status" aria-live="polite" data-auth-stage="challenge-result" x-data="authWelcomeToast" x-show="visible" x-transition.opacity.duration.300ms x-cloak>
+        <img src="/images/auth/lex-wink.png" alt="" aria-hidden="true" class="auth-welcome-toast__lex motion-safe:animate-lex-welcome motion-reduce:animate-none" />
+        <div class="min-w-0 flex-1">
+          <p class="auth-welcome-toast__title">A message from Lex</p>
+          <p class="auth-welcome-toast__message">{{ challengeResultMessage.message }}</p>
+          <a href="{{ route('learner.challenges.show', { id: challengeResultMessage.challengeId }) }}" class="mt-1 inline-flex text-xs font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300">See your result</a>
+        </div>
+        <button type="button" x-on:click="dismiss()" aria-label="Dismiss challenge result message" class="auth-welcome-toast__close">×</button>
       </div>
-      <button type="button" x-on:click="dismiss()" aria-label="Dismiss challenge invitation message" class="auth-welcome-toast__close">×</button>
-    </div>
+    @end
+    @if(challengeInvitationMessage)
+      <div class="auth-welcome-toast" role="status" aria-live="polite" data-auth-stage="challenge-invitation" x-data="authWelcomeToast" x-show="visible" x-transition.opacity.duration.300ms x-cloak>
+        <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="auth-welcome-toast__lex motion-safe:animate-lex-welcome motion-reduce:animate-none" />
+        <div class="min-w-0 flex-1">
+          <p class="auth-welcome-toast__title">A challenge invitation!</p>
+          <p class="auth-welcome-toast__message">{{ challengeInvitationMessage }}</p>
+          <a href="{{ route('learner.challenges.index') }}" class="mt-1 inline-flex text-xs font-semibold text-violet-700 underline underline-offset-2 dark:text-violet-300">See your invitations</a>
+        </div>
+        <button type="button" x-on:click="dismiss()" aria-label="Dismiss challenge invitation message" class="auth-welcome-toast__close">×</button>
+      </div>
+    @end
   </div>
 @end
