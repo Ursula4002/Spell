@@ -7,7 +7,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
   </head>
   <body x-data="challengeAudio({{ challenge.id }}, {{ student.id }}, {{ myAttempt ? 'true' : 'false' }})" x-on:challenge-audio-toggle.window="toggleResultSound()" class="min-h-dvh bg-[#f7f7f9] text-[#17171a] transition-opacity duration-300 dark:bg-[#08080a] dark:text-[#ededee] motion-reduce:transition-none">
-    <audio x-ref="resultMusic" src="/audio/game-soundtrack.mp3" preload="none" loop></audio>
+    <audio x-ref="resultMusic" src="/audio/game-soundtrack.mp3" preload="auto" loop></audio>
     @include('partials/flash_alerts')
     @include('partials/lex_vocabulary_updates')
     <header x-data="{ menuOpen: false }" class="sticky top-0 z-20 border-b border-[#e8e8ec] bg-white/95 backdrop-blur dark:border-[#222228] dark:bg-[#111114]/95">
@@ -106,12 +106,19 @@
         </section>
 
         @if(myAttempt)
-          <section class="mt-4 flex items-start gap-3 rounded-2xl border border-violet-200/80 bg-gradient-to-r from-white to-violet-50/80 p-4 dark:border-violet-900/70 dark:from-[#111114] dark:to-violet-950/30 sm:p-5" aria-label="A message from Lex">
-            <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z" /><path d="m19 14 1.1 2.9L23 18l-2.9 1.1L19 22l-1.1-2.9L15 18l2.9-1.1L19 14Z" /></svg>
-            </span>
-            <div class="min-w-0 flex-1">
-              <p class="text-xs font-bold uppercase tracking-[0.1em] text-violet-800 dark:text-violet-200">A message from Lex</p>
+          <section class="mt-4 rounded-2xl border border-violet-200/80 bg-gradient-to-r from-white to-violet-50/80 p-4 dark:border-violet-900/70 dark:from-[#111114] dark:to-violet-950/30 sm:p-5" aria-label="A message from Lex">
+            <div class="mb-3 flex justify-end">
+              <button type="button" x-on:click="$dispatch('challenge-audio-toggle')" x-bind:aria-pressed="resultSoundEnabled" x-bind:aria-label="resultSoundEnabled ? 'Turn game soundtrack off' : 'Turn game soundtrack on'" x-bind:title="resultSoundEnabled ? 'Turn game soundtrack off' : 'Turn game soundtrack on'" class="grid size-9 place-items-center rounded-full border border-violet-200 bg-white text-violet-800 transition hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-violet-900 dark:bg-[#111114] dark:text-violet-200 dark:hover:bg-violet-950/40">
+                <svg x-show="resultSoundEnabled" x-cloak xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+                <svg x-show="!resultSoundEnabled" x-cloak xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h14"/><path d="m2 2 20 20"/><path d="M10 21h4"/></svg>
+              </button>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold uppercase tracking-[0.1em] text-violet-800 dark:text-violet-200">A message from Lex</p>
               <p class="mt-1 text-sm leading-6 text-[#494b52] dark:text-[#d0ced8]"><span x-show="!result?.allPlayersFinished">{{ lexMessage }}</span><span x-cloak x-show="result?.allPlayersFinished" x-text="result.lexMessage"></span>
                 @if(lexWord)
                   I learned a new word today: <span class="font-bold text-violet-900 dark:text-violet-100">{{ lexWord.term }}</span>.
@@ -125,16 +132,9 @@
               @else
                 <a href="{{ route('learner.vocabulary.index') }}" class="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-violet-800 underline decoration-violet-300 underline-offset-4 transition hover:text-violet-950 dark:text-violet-200 dark:hover:text-white">Browse words &amp; expressions <span aria-hidden="true">→</span></a>
               @end
+              </div>
             </div>
           </section>
-        @end
-
-        @if(myAttempt)
-          <div class="mt-4 flex justify-end">
-            <button type="button" x-on:click="$dispatch('challenge-audio-toggle')" x-bind:aria-pressed="resultSoundEnabled" x-bind:aria-label="resultSoundEnabled ? 'Turn game soundtrack off' : 'Play game soundtrack'" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-800 transition hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-violet-900 dark:bg-[#111114] dark:text-violet-200 dark:hover:bg-violet-950/40">
-              <span x-text="resultSoundEnabled ? 'Soundtrack on' : 'Play soundtrack'">Play soundtrack</span>
-            </button>
-          </div>
         @end
 
         @if(allPlayersFinished)
@@ -159,8 +159,19 @@
                 <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="h-16 w-14 shrink-0 object-contain motion-safe:animate-lex-welcome motion-reduce:animate-none sm:h-20 sm:w-16" />
                 <div class="min-w-0 flex-1">
                   <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">A message from Lex</p>
-                  <h2 id="lex-game-intro-heading" class="mt-1 text-lg font-bold">Before you begin</h2>
+                  <div class="mt-1 flex items-center justify-between gap-3">
+                    <h2 id="lex-game-intro-heading" class="text-lg font-bold">Before you begin</h2>
+                    <button type="button" x-on:click="toggleSound()" x-bind:aria-pressed="soundEnabled && !soundBlocked" x-bind:aria-label="soundBlocked ? 'Retry game soundtrack' : soundEnabled ? 'Turn game sounds off' : 'Turn game sounds on'" x-bind:title="soundBlocked ? 'Retry game soundtrack' : soundEnabled ? 'Turn game sounds off' : 'Turn game sounds on'" class="grid size-9 shrink-0 place-items-center rounded-full border border-violet-200 bg-white text-violet-800 transition hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-violet-900 dark:bg-[#111114] dark:text-violet-200 dark:hover:bg-violet-950">
+                      <span x-show="soundEnabled && !soundBlocked" x-cloak>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+                      </span>
+                      <span x-show="!soundEnabled || soundBlocked" x-cloak>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h14"/><path d="m2 2 20 20"/><path d="M10 21h4"/></svg>
+                      </span>
+                    </button>
+                  </div>
                   <p class="mt-2 min-h-20 text-sm leading-6 text-[#55575e] dark:text-[#d0ced8]" x-text="typedMessage"></p>
+                  <p x-show="soundBlocked" x-cloak class="mt-2 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Your browser blocked autoplay. Tap “OK, let’s play” to start the soundtrack.</p>
                   <div x-show="!typingComplete" x-transition.opacity.duration.200ms class="mt-1 flex h-4 items-center gap-1" role="status" aria-label="Lex is typing">
                     <span class="size-1.5 motion-safe:animate-bounce rounded-full bg-violet-700"></span>
                     <span class="size-1.5 motion-safe:animate-bounce rounded-full bg-violet-700 [animation-delay:120ms]"></span>
@@ -184,14 +195,14 @@
                     @svg('lucide:clock', { width: 15, height: 15 })
                     <span x-text="formattedTime"></span>
                   </span>
-                  <button type="button" x-on:click="toggleSound()" x-bind:aria-pressed="soundEnabled" x-bind:aria-label="soundEnabled ? 'Turn game sounds off' : 'Turn game sounds on'" x-bind:title="soundEnabled ? 'Turn game sounds off' : 'Turn game sounds on'" class="grid size-10 place-items-center rounded-full border border-violet-200 bg-violet-50 text-violet-800 transition hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-200 dark:hover:bg-violet-950">
-                    <span x-show="soundEnabled" x-cloak>
+                  <button type="button" x-on:click="toggleSound()" x-bind:aria-pressed="soundEnabled && !soundBlocked" x-bind:aria-label="soundBlocked ? 'Retry game soundtrack' : soundEnabled ? 'Turn game sounds off' : 'Turn game sounds on'" x-bind:title="soundBlocked ? 'Retry game soundtrack' : soundEnabled ? 'Turn game sounds off' : 'Turn game sounds on'" class="grid size-10 place-items-center rounded-full border border-violet-200 bg-violet-50 text-violet-800 transition hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-200 dark:hover:bg-violet-950">
+                    <span x-show="soundEnabled && !soundBlocked" x-cloak>
                       @svg('lucide:bell', { width: 17, height: 17 })
                     </span>
-                    <span x-show="!soundEnabled" x-cloak>
+                    <span x-show="!soundEnabled || soundBlocked" x-cloak>
                       @svg('lucide:bell-off', { width: 17, height: 17 })
                     </span>
-                    <span class="sr-only" x-text="soundEnabled ? 'Sound on' : 'Sound off'"></span>
+                    <span class="sr-only" x-text="soundBlocked ? 'Sound blocked; retry soundtrack' : soundEnabled ? 'Sound on' : 'Sound off'"></span>
                   </button>
                   <span class="inline-flex shrink-0 rounded-full bg-violet-50 px-2.5 py-1.5 text-[11px] font-bold text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 sm:px-3 sm:text-xs" x-text="`${currentRound + 1} / {{ totalRounds }}`"></span>
                 </div>
