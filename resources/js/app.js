@@ -371,10 +371,13 @@ Alpine.data('challengeAudio', function (challengeId, studentId, hasResult) {
     resultSoundEnabled: false,
     fadeTimerId: null,
     soundStorageKey: `spell:challenge:${challengeId}:student:${studentId}:sound`,
+    soundTimeStorageKey: `spell:challenge:${challengeId}:student:${studentId}:sound-time`,
     init() {
-      let wasEnabled = false
+      let wasEnabled = true
       try {
-        wasEnabled = window.localStorage.getItem(this.soundStorageKey) === 'true'
+        const savedPreference = window.localStorage.getItem(this.soundStorageKey)
+        wasEnabled = savedPreference !== 'false'
+        if (savedPreference === null) window.localStorage.setItem(this.soundStorageKey, 'true')
       } catch {}
 
       if (hasResult && wasEnabled) this.playResultSound()
@@ -386,6 +389,30 @@ Alpine.data('challengeAudio', function (challengeId, studentId, hasResult) {
       window.clearInterval(this.fadeTimerId)
       audio.volume = 0
       try {
+        let savedPosition = 0
+        try {
+          savedPosition = Number(window.localStorage.getItem(this.soundTimeStorageKey) || 0)
+          window.localStorage.removeItem(this.soundTimeStorageKey)
+        } catch {}
+
+        if (savedPosition > 0) {
+          if (audio.readyState < 1) {
+            audio.load()
+            await new Promise((resolve) => {
+              const timeoutId = window.setTimeout(resolve, 1500)
+              const finish = () => {
+                window.clearTimeout(timeoutId)
+                resolve()
+              }
+              audio.addEventListener('loadedmetadata', finish, { once: true })
+              audio.addEventListener('error', finish, { once: true })
+            })
+          }
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = savedPosition % audio.duration
+          }
+        }
+
         await audio.play()
         this.resultSoundEnabled = true
         const startedAt = Date.now()
@@ -451,7 +478,9 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
     gameStarted: false,
     submitting: false,
     submissionError: false,
-    soundEnabled: false,
+    soundEnabled: true,
+    soundBlocked: false,
+    soundPlaying: false,
     timeExpired: false,
     introMessage: `You have ${durationSeconds / 60} minutes for the whole game. Move through the cards, answer as many as you can, and keep an eye on the timer. When it reaches zero, your saved answers are sent automatically. Good luck!`,
     typedMessage: '',
@@ -466,6 +495,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
     soundStorageKey: `spell:challenge:${challengeId}:student:${studentId}:sound`,
     audioContext: null,
     musicInterval: null,
+    soundTimeStorageKey: `spell:challenge:${challengeId}:student:${studentId}:sound-time`,
     ambientOscillators: [],
     melodyIndex: 0,
     get formattedTime() {
@@ -477,6 +507,12 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       return this.secondsRemaining <= 15
     },
     init() {
+      try {
+        const savedPreference = window.localStorage.getItem(this.soundStorageKey)
+        this.soundEnabled = savedPreference !== 'false'
+        if (savedPreference === null) window.localStorage.setItem(this.soundStorageKey, 'true')
+      } catch {}
+
       try {
         const savedState = JSON.parse(window.localStorage.getItem(this.stateStorageKey) || 'null')
         if (Array.isArray(savedState?.answers) && savedState.answers.length === totalRounds) {
@@ -502,6 +538,8 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
         return
       }
 
+      if (this.soundEnabled) this.playBackgroundMusic()
+
       if (this.timerEndsAt !== null) {
         this.gameStarted = true
         this.tick()
@@ -524,6 +562,8 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
     },
     startGame() {
       if (!this.typingComplete || this.gameStarted) return
+
+      if (this.soundEnabled && !this.soundPlaying) this.playBackgroundMusic()
 
       window.clearInterval(this.typingTimerId)
       this.typingTimerId = null
@@ -588,6 +628,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       if (!force && !this.answers.every((answer) => answer.trim())) return
 
       const soundWasEnabled = this.soundEnabled
+      this.saveSoundPosition()
       if (force) {
         this.timeExpired = true
         try {
@@ -615,9 +656,23 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
         }
       }, soundWasEnabled ? 350 : 0)
     },
+    saveSoundPosition() {
+      const audio = this.$refs.backgroundMusic
+      if (!this.soundEnabled || !audio || !Number.isFinite(audio.currentTime)) return
+
+      try {
+        window.localStorage.setItem(this.soundTimeStorageKey, String(audio.currentTime))
+      } catch {}
+    },
     async toggleSound() {
+      if (this.soundEnabled && this.soundBlocked) {
+        await this.playBackgroundMusic()
+        return
+      }
+
       if (this.soundEnabled) {
         this.soundEnabled = false
+        this.soundBlocked = false
         this.stopMusic()
         try {
           window.localStorage.setItem(this.soundStorageKey, 'false')
@@ -633,7 +688,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
           window.localStorage.setItem(this.soundStorageKey, 'true')
         } catch {}
         await this.playBackgroundMusic()
-        this.playEffect('enable')
+        if (this.soundPlaying) this.playEffect('enable')
       } catch {
         this.soundEnabled = false
         try {
@@ -667,18 +722,41 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       this.playTone(melody[0], 1.35, 0.18)
     },
     async playBackgroundMusic() {
+      if (!this.soundEnabled) return
+
       const audio = this.$refs.backgroundMusic
       if (!audio) {
-        this.startMusic()
+        this.soundBlocked = true
         return
       }
 
       audio.volume = 0.75
       try {
         await audio.play()
-        if (!this.soundEnabled) audio.pause()
-      } catch {
-        if (this.soundEnabled) this.startMusic()
+        if (!this.soundEnabled) {
+          audio.pause()
+          return
+        }
+        this.soundPlaying = true
+        this.soundBlocked = false
+      } catch (error) {
+        if (error?.name === 'NotAllowedError') {
+          this.soundBlocked = true
+          this.soundPlaying = false
+          return
+        }
+
+        try {
+          this.audioContext ||= new window.AudioContext()
+          await this.audioContext.resume()
+          if (!this.soundEnabled) return
+          this.startMusic()
+          this.soundPlaying = Boolean(this.musicInterval)
+          this.soundBlocked = !this.soundPlaying
+        } catch {
+          this.soundBlocked = true
+          this.soundPlaying = false
+        }
       }
     },
     stopMusic() {
@@ -687,6 +765,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
         audio.pause()
         audio.currentTime = 0
       }
+      this.soundPlaying = false
       window.clearInterval(this.musicInterval)
       this.musicInterval = null
 
