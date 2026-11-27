@@ -78,10 +78,67 @@ export default class LearnerController {
       challengeInvitationMessage = `${firstInvitation.challengerName} invited you to a ${gameName}${extraCount ? ` and ${extraCount} more` : ''}.`
     }
 
+    const completedResultNotifications = await db
+      .from('challenge_attempts as my_attempt')
+      .join('challenge_attempts as opponent_attempt', function () {
+        this.on('opponent_attempt.challenge_id', '=', 'my_attempt.challenge_id').andOn(
+          'opponent_attempt.student_id',
+          '<>',
+          'my_attempt.student_id'
+        )
+      })
+      .join('challenge_invitations as challenges', 'challenges.id', 'my_attempt.challenge_id')
+      .join('students as opponents', 'opponents.id', 'opponent_attempt.student_id')
+      .where('my_attempt.student_id', student.id)
+      .whereNull('my_attempt.result_notified_at')
+      .where('challenges.status', 'completed')
+      .where('challenges.completed_at', '>=', DateTime.now().minus({ days: 30 }).toSQL()!)
+      .select(
+        'my_attempt.id as attemptId',
+        'challenges.id as challengeId',
+        'challenges.game_type as gameType',
+        'opponents.full_name as opponentName'
+      )
+      .orderBy('challenges.completed_at', 'desc')
+
+    let challengeResultMessage: {
+      challengeId: number
+      message: string
+    } | null = null
+
+    if (completedResultNotifications.length) {
+      const now = DateTime.now().toSQL()!
+      const notifiedAttempts = await db
+        .from('challenge_attempts')
+        .whereIn(
+          'id',
+          completedResultNotifications.map((notification) => notification.attemptId)
+        )
+        .whereNull('result_notified_at')
+        .update({ result_notified_at: now })
+        .returning('id')
+
+      const notifiedAttemptIds = new Set(notifiedAttempts.map((attempt) => Number(attempt.id)))
+      const newlyNotifiedResults = completedResultNotifications.filter((notification) =>
+        notifiedAttemptIds.has(Number(notification.attemptId))
+      )
+
+      if (newlyNotifiedResults.length) {
+        const latestResult = newlyNotifiedResults[0]
+        const gameName = challengeGameNames[latestResult.gameType as ChallengeGameType]
+        const extraCount = newlyNotifiedResults.length - 1
+        challengeResultMessage = {
+          challengeId: latestResult.challengeId,
+          message: `${latestResult.opponentName} finished your ${gameName}. Your score is ready${extraCount ? `, along with ${extraCount} more result${extraCount === 1 ? '' : 's'}` : ''}.`,
+        }
+      }
+    }
+
     return view.render('pages/learner/home', {
       student,
       courses,
       challengeInvitationMessage,
+      challengeResultMessage,
       pendingChallengeCount: Number(pendingChallenges[0]?.count ?? 0),
     })
   }
