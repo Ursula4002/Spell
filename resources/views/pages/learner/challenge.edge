@@ -129,7 +129,7 @@
               @end
               @if(lexWord)
                 <a href="{{ route('learner.vocabulary.show', { id: lexWord.id }) }}" class="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-violet-800 underline decoration-violet-300 underline-offset-4 transition hover:text-violet-950 dark:text-violet-200 dark:hover:text-white">See examples and more <span aria-hidden="true">→</span></a>
-              @else
+              @elseif(challenge.game_type === 'word_scramble')
                 <a href="{{ route('learner.vocabulary.index') }}" class="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-violet-800 underline decoration-violet-300 underline-offset-4 transition hover:text-violet-950 dark:text-violet-200 dark:hover:text-white">Browse words &amp; expressions <span aria-hidden="true">→</span></a>
               @end
               </div>
@@ -152,7 +152,7 @@
             </div>
           </section>
         @elseif(!myAttempt)
-          <section x-data="challengeGame({{ totalRounds }}, {{ durationSeconds }}, {{ challenge.id }}, {{ student.id }})" class="mt-6 overflow-hidden rounded-2xl border border-[#e8e8ec] bg-white shadow-sm dark:border-[#222228] dark:bg-[#111114]" aria-labelledby="play-game-heading">
+          <section x-data="challengeGame({{ totalRounds }}, {{ durationSeconds }}, {{ challenge.id }}, {{ student.id }})" data-intro-message="{{ challengeIntroMessage ?? '' }}" class="mt-6 overflow-hidden rounded-2xl border border-[#e8e8ec] bg-white shadow-sm dark:border-[#222228] dark:bg-[#111114]" aria-labelledby="play-game-heading">
             <audio x-ref="backgroundMusic" src="/audio/game-soundtrack.mp3" preload="none" loop></audio>
             <section x-show="!gameStarted && !timeExpired" x-transition.opacity.duration.300ms x-cloak class="m-5 rounded-2xl border border-violet-200 bg-gradient-to-br from-white to-violet-50 p-5 shadow-sm dark:border-violet-900 dark:from-[#14121b] dark:to-violet-950/30 sm:m-7 sm:p-7" aria-labelledby="lex-game-intro-heading">
               <div class="flex items-start gap-4 sm:gap-5">
@@ -235,7 +235,7 @@
                 <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="h-12 w-11 shrink-0 object-contain motion-safe:animate-lex-welcome motion-reduce:animate-none" />
                 <div class="min-w-0 flex-1">
                   <p class="text-xs font-bold text-violet-800 dark:text-violet-200">A quick tip from Lex</p>
-                  <p class="mt-0.5 text-xs leading-5 text-[#55575e] dark:text-[#c4c5cb]">{{ challenge.game_type === 'word_scramble' ? 'Look for familiar letter patterns, then use each teacher-selected meaning as a clue.' : 'Read each vocabulary clue carefully and guess the matching term.' }}</p>
+                  <p class="mt-0.5 text-xs leading-5 text-[#55575e] dark:text-[#c4c5cb]">{{ challenge.game_type === 'word_scramble' ? 'Look for familiar letter patterns, then use each teacher-selected meaning as a clue.' : 'Read each riddle carefully and try to uncover its answer.' }}</p>
                 </div>
                 <button type="button" x-on:click="guideOpen = false" aria-label="Dismiss Lex’s tip" class="grid size-8 shrink-0 place-items-center rounded-lg text-[#777980] hover:bg-white dark:hover:bg-[#111114]">×</button>
               </div>
@@ -244,7 +244,7 @@
               <div x-show="gameStarted && !timeExpired" x-cloak class="p-5 sm:p-7" aria-live="polite">
                 @each(round in rounds)
                   <div x-show="currentRound === {{ round.number - 1 }}" x-transition.opacity.duration.200ms x-cloak class="min-h-64 rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-5 dark:border-violet-950 dark:from-[#14121b] dark:to-[#1b1428] sm:p-8">
-                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-300">{{ challenge.game_type === 'word_scramble' ? 'Unscramble the word or expression' : 'Solve the vocabulary clue' }}</p>
+                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-300">{{ challenge.game_type === 'word_scramble' ? 'Unscramble the word or expression' : 'Solve the riddle' }}</p>
                     @if(challenge.game_type === 'word_scramble')
                       <p class="mt-5 text-center text-4xl font-black tracking-[0.18em] text-violet-950 dark:text-white sm:text-5xl">{{ round.scramble }}</p>
                       <p class="mx-auto mt-3 max-w-xl text-center text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">{{ round.clue }}</p>

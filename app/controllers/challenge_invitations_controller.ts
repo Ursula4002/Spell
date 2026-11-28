@@ -295,17 +295,20 @@ export default class ChallengeInvitationsController {
       return response.redirect().toRoute('learner.challenges.index')
     }
 
-    const vocabularyEntries = await db
-      .from('vocabulary_entries')
-      .whereNotNull('teacher_definition')
-      .select('id', 'term', 'teacher_definition as teacherDefinition', 'example_sentence as exampleSentence')
+    const vocabularyEntries =
+      gameType === 'word_scramble'
+        ? await db
+            .from('vocabulary_entries')
+            .whereNotNull('teacher_definition')
+            .select('id', 'term', 'teacher_definition as teacherDefinition', 'example_sentence as exampleSentence')
+        : []
 
-    if (vocabularyEntries.length === 0) {
+    if (gameType === 'word_scramble' && vocabularyEntries.length === 0) {
       session.flash('error', 'Your teacher has not added vocabulary for challenges yet.')
       return response.redirect().toRoute('learner.challenges.index')
     }
 
-    if (vocabularyEntries.length < 5 && request.input('reuseVocabulary') !== 'true') {
+    if (gameType === 'word_scramble' && vocabularyEntries.length < 5 && request.input('reuseVocabulary') !== 'true') {
       session.flash('challengeReusePrompt', {
         opponentStudentId,
         gameType,
@@ -339,7 +342,9 @@ export default class ChallengeInvitationsController {
     if (!snapshot) {
       session.flash(
         'error',
-        'A challenge needs five different vocabulary entries. Ask your teacher to add at least five entries with definitions before starting a challenge.'
+        gameType === 'word_scramble'
+          ? 'A challenge needs five different vocabulary entries. Ask your teacher to add at least five entries with definitions before starting a challenge.'
+          : 'The Sphinx is out of riddles for now. Please try again later.'
       )
       return response.redirect().toRoute('learner.challenges.index')
     }
@@ -414,22 +419,24 @@ export default class ChallengeInvitationsController {
     let lexWord: { id: number; term: string; definition: string | null; example: string | null } | null = null
     let lexMessage = ''
     if (myAttempt) {
-      const challengeEntryIds = snapshot.rounds
-        .map((round) => Number(round.id?.replace('vocabulary:', '')))
-        .filter(Number.isSafeInteger)
-      const vocabularyCandidates = await db
-        .from('vocabulary_entries')
-        .whereNotNull('teacher_definition')
-        .whereNotIn('id', challengeEntryIds)
-        .select('id', 'term', 'teacher_definition as definition', 'example_sentence as example')
-        .orderBy('id', 'asc')
+      if (gameType === 'word_scramble') {
+        const challengeEntryIds = snapshot.rounds
+          .map((round) => Number(round.id?.replace('vocabulary:', '')))
+          .filter(Number.isSafeInteger)
+        const vocabularyCandidates = await db
+          .from('vocabulary_entries')
+          .whereNotNull('teacher_definition')
+          .whereNotIn('id', challengeEntryIds)
+          .select('id', 'term', 'teacher_definition as definition', 'example_sentence as example')
+          .orderBy('id', 'asc')
 
-      if (vocabularyCandidates.length) {
-        const stableIndex = (Number(challenge.id) + Number(student.id)) % vocabularyCandidates.length
-        lexWord = vocabularyCandidates[stableIndex]
+        if (vocabularyCandidates.length) {
+          const stableIndex = (Number(challenge.id) + Number(student.id)) % vocabularyCandidates.length
+          lexWord = vocabularyCandidates[stableIndex]
+        }
       }
 
-      lexMessage = this.getLexMessage(myAttempt.score, opponentAttempt?.score ?? null)
+      lexMessage = this.getLexMessage(gameType, myAttempt.score, opponentAttempt?.score ?? null, snapshot.rounds.length)
     }
 
     return view.render('pages/learner/challenge', {
@@ -451,6 +458,9 @@ export default class ChallengeInvitationsController {
       durationSeconds,
       durationMinutes: durationSeconds / 60,
       gameName: challengeGameNames[gameType],
+      challengeIntroMessage: gameType === 'riddle_duel'
+        ? 'The Sphinx has a riddle for you! Read each riddle carefully and see if you can uncover the answer before your opponent does. Think you\'ve got what it takes?'
+        : null,
       rounds: getPublicChallengeRounds(gameType, challenge.challenge_data).map((round, index) => ({
         ...round,
         number: index + 1,
@@ -509,7 +519,7 @@ export default class ChallengeInvitationsController {
       winnerStudentId,
       lexMessage:
         allPlayersFinished && myAttempt && opponentAttempt
-          ? this.getLexMessage(myAttempt.score, opponentAttempt.score)
+          ? this.getLexMessage(challenge.game_type as ChallengeGameType, myAttempt.score, opponentAttempt.score, snapshot.rounds.length)
           : null,
       answerKey: allPlayersFinished
         ? snapshot.rounds.map((round, index) => ({ answer: round.answer, number: index + 1 }))
@@ -517,7 +527,19 @@ export default class ChallengeInvitationsController {
     })
   }
 
-  private getLexMessage(myScore: number, opponentScore: number | null) {
+  private getLexMessage(gameType: ChallengeGameType, myScore: number, opponentScore: number | null, totalRounds: number) {
+    if (gameType === 'riddle_duel') {
+      if (opponentScore === null) return 'Your answers are in. Let’s see if your classmate can outwit the Sphinx.'
+      if (myScore === opponentScore) return 'Two minds, equally sharp. I wonder what the Sphinx makes of that.'
+      if (myScore > opponentScore) {
+        if (myScore >= Math.ceil(totalRounds * 0.8)) {
+          return 'Careful. At this rate, the Sphinx might start asking you for answers.'
+        }
+        return 'I think your opponent probably thought Zeus himself had joined the game.'
+      }
+      return 'Even the wisest minds have been defeated by a riddle. There’s always another trial.'
+    }
+
     if (opponentScore === null) {
       return 'Nice work getting your answers in. While your classmate finishes, let’s learn something new.'
     }
