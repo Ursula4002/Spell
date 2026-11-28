@@ -507,6 +507,8 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       return this.secondsRemaining <= 15
     },
     init() {
+      if (this.$el.dataset.introMessage) this.introMessage = this.$el.dataset.introMessage
+
       try {
         const savedPreference = window.localStorage.getItem(this.soundStorageKey)
         this.soundEnabled = savedPreference !== 'false'
