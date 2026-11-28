@@ -59,18 +59,15 @@ export default class CreateOwner extends BaseCommand {
           return value.trim().length >= 2 || 'Enter a name with at least 2 characters.'
         },
       })
-      email = (
-        await this.prompt.ask('Teacher email address', {
-          validate(value) {
-            return (
-              (value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) ||
-              'Enter a valid email address.'
-            )
-          },
-        })
-      )
-        .trim()
-        .toLowerCase()
+      const promptedEmail = await this.prompt.ask('Teacher email address', {
+        validate(value) {
+          return (
+            (value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) ||
+            'Enter a valid email address.'
+          )
+        },
+      })
+      email = promptedEmail.trim().toLowerCase()
       password = await this.prompt.secure('Password (8–32 characters)', {
         validate(value) {
           return (

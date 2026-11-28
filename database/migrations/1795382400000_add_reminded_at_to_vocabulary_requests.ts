@@ -1,17 +1,12 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
 export default class extends BaseSchema {
-  protected tableName = 'vocabulary_requests'
+  /**
+   * `reminded_at` is already created by the earlier
+   * `1795209600000_add_assigned_teacher_to_vocabulary_requests` migration.
+   * Keep this migration as a no-op so existing migration histories remain valid.
+   */
+  async up() {}
 
-  async up() {
-    this.schema.alterTable(this.tableName, (table) => {
-      table.timestamp('reminded_at').nullable()
-    })
-  }
-
-  async down() {
-    this.schema.alterTable(this.tableName, (table) => {
-      table.dropColumn('reminded_at')
-    })
-  }
+  async down() {}
 }
