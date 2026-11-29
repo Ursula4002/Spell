@@ -42,15 +42,17 @@
                   </span>
                   <span class="min-w-0">
                     <span class="block truncate text-sm font-bold">{{ challenge.gameName }}</span>
-                    <span class="mt-1 block text-xs text-[#6b6f76] dark:text-[#a8a9b0]">{{ challenge.otherStudentName }} · {{ challenge.completedDate }}</span>
+                    <span class="mt-1 block text-xs text-[#6b6f76] dark:text-[#a8a9b0]">{{ challenge.isSolo ? 'Solo practice' : challenge.otherStudentName }} · {{ challenge.completedDate }}</span>
                   </span>
                 </div>
                 <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">Completed</span>
               </div>
               <p class="mt-4 border-t border-[#ededf0] pt-3 text-xs font-medium text-[#62646b] dark:border-[#29292f] dark:text-[#c4c5cb]">
                 Your score: {{ challenge.myAttempt ? challenge.myAttempt.score : 0 }}/{{ challenge.totalRounds }}
-                <span class="px-1 text-[#b2b4ba]">·</span>
-                Opponent: {{ challenge.opponentAttempt ? challenge.opponentAttempt.score : 0 }}/{{ challenge.totalRounds }}
+                @if(!challenge.isSolo)
+                  <span class="px-1 text-[#b2b4ba]">·</span>
+                  Opponent: {{ challenge.opponentAttempt ? challenge.opponentAttempt.score : 0 }}/{{ challenge.totalRounds }}
+                @end
               </p>
             </a>
           @end

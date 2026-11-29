@@ -1,6 +1,10 @@
 import Student from '#models/student'
 import type User from '#models/user'
-import { createChallengeValidator, submitChallengeValidator } from '#validators/challenge'
+import {
+  createChallengeValidator,
+  createSoloChallengeValidator,
+  submitChallengeValidator,
+} from '#validators/challenge'
 import {
   challengeGameNames,
   createChallengeSnapshot,
@@ -163,12 +167,19 @@ export default class ChallengeInvitationsController {
       .select('challenge_id as challengeId', 'student_id as studentId', 'score')
     const challenges = invitations.map((invitation) => ({
       ...invitation,
+      isSolo: invitation.challengerStudentId === invitation.opponentStudentId,
       otherStudentName:
         invitation.challengerStudentId === student.id
-          ? invitation.opponentName
+          ? invitation.challengerStudentId === invitation.opponentStudentId
+            ? null
+            : invitation.opponentName
           : invitation.challengerName,
       direction: invitation.opponentStudentId === student.id ? 'incoming' : 'outgoing',
-      gameName: challengeGameNames[invitation.gameType as ChallengeGameType],
+      gameName:
+        invitation.challengerStudentId === invitation.opponentStudentId &&
+        invitation.gameType === 'word_scramble'
+          ? 'Word Scramble Practice'
+          : challengeGameNames[invitation.gameType as ChallengeGameType],
       totalRounds: (JSON.parse(invitation.challengeData) as { rounds: unknown[] }).rounds.length,
       myAttempt: attempts.find(
         (attempt) => attempt.challengeId === invitation.id && attempt.studentId === student.id
@@ -248,11 +259,18 @@ export default class ChallengeInvitationsController {
       .select('challenge_id as challengeId', 'student_id as studentId', 'score')
     const history = challengeRows.map((challenge) => ({
       ...challenge,
+      isSolo: challenge.challengerStudentId === challenge.opponentStudentId,
       otherStudentName:
         challenge.challengerStudentId === student.id
-          ? challenge.opponentName
+          ? challenge.challengerStudentId === challenge.opponentStudentId
+            ? null
+            : challenge.opponentName
           : challenge.challengerName,
-      gameName: challengeGameNames[challenge.gameType as ChallengeGameType],
+      gameName:
+        challenge.challengerStudentId === challenge.opponentStudentId &&
+        challenge.gameType === 'word_scramble'
+          ? 'Word Scramble Practice'
+          : challengeGameNames[challenge.gameType as ChallengeGameType],
       completedDate: DateTime.fromJSDate(new Date(challenge.completedAt)).toFormat(
         'MMM d, yyyy · h:mm a'
       ),
@@ -282,6 +300,10 @@ export default class ChallengeInvitationsController {
   }
 
   async store({ auth, request, response, session }: HttpContext) {
+    if (request.input('mode') === 'solo') {
+      return this.storeSolo({ auth, request, response, session } as HttpContext)
+    }
+
     const user = auth.user as User
     const student = await Student.query()
       .where('id', user.studentId!)
@@ -347,26 +369,7 @@ export default class ChallengeInvitationsController {
       return response.redirect().toRoute('learner.challenges.index')
     }
 
-    const playedChallenges = await db
-      .from('challenge_invitations')
-      .where('status', 'completed')
-      .select('challenge_data as challengeData', 'completed_at as completedAt')
-      .orderBy('completed_at', 'asc')
-    const usage = new Map<string, { count: number; lastUsedAt: number }>()
-    for (const challenge of playedChallenges) {
-      try {
-        const data = JSON.parse(challenge.challengeData) as { rounds?: Array<{ id?: string }> }
-        const usedIds = new Set((data.rounds ?? []).map((round) => round.id).filter(Boolean))
-        const completedAt = challenge.completedAt ? new Date(challenge.completedAt).getTime() : 0
-        for (const id of usedIds) {
-          const previous = usage.get(id!) ?? { count: 0, lastUsedAt: 0 }
-          usage.set(id!, { count: previous.count + 1, lastUsedAt: completedAt })
-        }
-      } catch {
-        // Ignore malformed or legacy snapshots.
-      }
-    }
-    const snapshot = createChallengeSnapshot(gameType, vocabularyEntries, usage)
+    const snapshot = await this.createSnapshot(gameType, vocabularyEntries)
 
     if (!snapshot) {
       session.flash(
@@ -394,6 +397,102 @@ export default class ChallengeInvitationsController {
 
     session.flash('success', 'Challenge invitation sent!')
     return response.redirect().toRoute('learner.challenges.show', { id: challengeId })
+  }
+
+  async storeSolo({ auth, request, response, session }: HttpContext) {
+    const user = auth.user as User
+    const student = await Student.query()
+      .where('id', user.studentId!)
+      .whereNull('archivedAt')
+      .firstOrFail()
+    const { gameType, durationMinutes } = await request.validateUsing(createSoloChallengeValidator)
+
+    if (![2, 3, 4, 5].includes(durationMinutes)) {
+      session.flash('error', 'Choose a challenge duration between two and five minutes.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    const vocabularyEntries =
+      gameType === 'word_scramble'
+        ? await db
+            .from('vocabulary_entries')
+            .whereNotNull('teacher_definition')
+            .select(
+              'id',
+              'term',
+              'teacher_definition as teacherDefinition',
+              'example_sentence as exampleSentence'
+            )
+        : []
+
+    if (gameType === 'word_scramble' && vocabularyEntries.length === 0) {
+      session.flash('error', 'Your teacher has not added vocabulary for challenges yet.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    if (
+      gameType === 'word_scramble' &&
+      vocabularyEntries.length < 5 &&
+      request.input('reuseVocabulary') !== 'true'
+    ) {
+      session.flash('challengeReusePrompt', {
+        mode: 'solo',
+        gameType,
+        durationMinutes,
+        availableCount: vocabularyEntries.length,
+      })
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    const snapshot = await this.createSnapshot(gameType, vocabularyEntries)
+    if (!snapshot) {
+      session.flash('error', 'The challenge could not be created. Please try again.')
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
+    const now = DateTime.now().toSQL()!
+    const [created] = await db
+      .table('challenge_invitations')
+      .insert({
+        challenger_student_id: student.id,
+        opponent_student_id: student.id,
+        game_type: gameType,
+        status: 'accepted',
+        challenge_data: JSON.stringify({ ...snapshot, durationSeconds: durationMinutes * 60 }),
+        created_at: now,
+        accepted_at: now,
+      })
+      .returning('id')
+    const challengeId = typeof created === 'number' ? created : created.id
+
+    session.flash('success', 'Your solo practice is ready. Good luck!')
+    return response.redirect().toRoute('learner.challenges.show', { id: challengeId })
+  }
+
+  private async createSnapshot(
+    gameType: ChallengeGameType,
+    vocabularyEntries: Parameters<typeof createChallengeSnapshot>[1]
+  ) {
+    const playedChallenges = await db
+      .from('challenge_invitations')
+      .where('status', 'completed')
+      .select('challenge_data as challengeData', 'completed_at as completedAt')
+      .orderBy('completed_at', 'asc')
+    const usage = new Map<string, { count: number; lastUsedAt: number }>()
+    for (const challenge of playedChallenges) {
+      try {
+        const data = JSON.parse(challenge.challengeData) as { rounds?: Array<{ id?: string }> }
+        const usedIds = new Set((data.rounds ?? []).map((round) => round.id).filter(Boolean))
+        const completedAt = challenge.completedAt ? new Date(challenge.completedAt).getTime() : 0
+        for (const id of usedIds) {
+          const previous = usage.get(id!) ?? { count: 0, lastUsedAt: 0 }
+          usage.set(id!, { count: previous.count + 1, lastUsedAt: completedAt })
+        }
+      } catch {
+        // Ignore malformed or legacy snapshots.
+      }
+    }
+    return createChallengeSnapshot(gameType, vocabularyEntries, usage)
   }
 
   async show({ auth, params, response, view }: HttpContext) {
@@ -429,7 +528,8 @@ export default class ChallengeInvitationsController {
     const gameType = challenge.game_type as ChallengeGameType
     const myAttempt = attempts.find((attempt) => attempt.studentId === student.id)
     const opponentAttempt = attempts.find((attempt) => attempt.studentId !== student.id)
-    const allPlayersFinished = attempts.length === 2
+    const isSolo = challenge.challenger_student_id === challenge.opponent_student_id
+    const allPlayersFinished = attempts.length === (isSolo ? 1 : 2)
     if (allPlayersFinished) await this.markChallengeResultSeen(challenge.id, student.id)
     const snapshot = JSON.parse(challenge.challenge_data) as NonNullable<
       ReturnType<typeof createChallengeSnapshot>
@@ -440,7 +540,7 @@ export default class ChallengeInvitationsController {
         : 180
     let winnerName: string | null = null
 
-    if (allPlayersFinished) {
+    if (allPlayersFinished && !isSolo) {
       if (attempts[0].score > attempts[1].score) winnerName = attempts[0].studentName
       if (attempts[1].score > attempts[0].score) winnerName = attempts[1].studentName
     }
@@ -475,13 +575,15 @@ export default class ChallengeInvitationsController {
         gameType,
         myAttempt.score,
         opponentAttempt?.score ?? null,
-        snapshot.rounds.length
+        snapshot.rounds.length,
+        isSolo
       )
     }
 
     return view.render('pages/learner/challenge', {
       student,
       challenge,
+      isSolo,
       challenger,
       opponent,
       attempts,
@@ -497,16 +599,21 @@ export default class ChallengeInvitationsController {
       totalRounds: snapshot.rounds.length,
       durationSeconds,
       durationMinutes: durationSeconds / 60,
-      gameName: challengeGameNames[gameType],
+      gameName:
+        isSolo && gameType === 'word_scramble'
+          ? 'Word Scramble Practice'
+          : challengeGameNames[gameType],
       challengeIntroMessage:
         gameType === 'riddle_duel'
-          ? "The Sphinx has a riddle for you! Read each riddle carefully and see if you can uncover the answer before your opponent does. Think you've got what it takes?"
+          ? isSolo
+            ? "The Sphinx has a riddle for you! Read each one carefully and see if you can uncover the answer before time runs out. Think you've got what it takes?"
+            : "The Sphinx has a riddle for you! Read each riddle carefully and see if you can uncover the answer before your opponent does. Think you've got what it takes?"
           : null,
       rounds: getPublicChallengeRounds(gameType, challenge.challenge_data).map((round, index) => ({
         ...round,
         number: index + 1,
       })),
-      isOpponent: challenge.opponent_student_id === student.id,
+      isOpponent: !isSolo && challenge.opponent_student_id === student.id,
     })
   }
 
@@ -541,7 +648,9 @@ export default class ChallengeInvitationsController {
       )
     const myAttempt = attempts.find((attempt) => attempt.studentId === student.id)
     const opponentAttempt = attempts.find((attempt) => attempt.studentId !== student.id)
-    const allPlayersFinished = challenge.status === 'completed' && attempts.length === 2
+    const isSolo = challenge.challenger_student_id === challenge.opponent_student_id
+    const allPlayersFinished =
+      challenge.status === 'completed' && attempts.length === (isSolo ? 1 : 2)
     if (allPlayersFinished) await this.markChallengeResultSeen(challenge.id, student.id)
     let winnerStudentId: number | null = null
 
@@ -554,6 +663,7 @@ export default class ChallengeInvitationsController {
 
     return response.json({
       status: challenge.status,
+      isSolo,
       allPlayersFinished,
       myAttempt: myAttempt ? { score: myAttempt.score } : null,
       opponentAttempt: opponentAttempt
@@ -561,12 +671,13 @@ export default class ChallengeInvitationsController {
         : null,
       winnerStudentId,
       lexMessage:
-        allPlayersFinished && myAttempt && opponentAttempt
+        allPlayersFinished && myAttempt && (opponentAttempt || isSolo)
           ? this.getLexMessage(
               challenge.game_type as ChallengeGameType,
               myAttempt.score,
-              opponentAttempt.score,
-              snapshot.rounds.length
+              opponentAttempt?.score ?? null,
+              snapshot.rounds.length,
+              isSolo
             )
           : null,
       answerKey: allPlayersFinished
@@ -579,8 +690,15 @@ export default class ChallengeInvitationsController {
     gameType: ChallengeGameType,
     myScore: number,
     opponentScore: number | null,
-    totalRounds: number
+    totalRounds: number,
+    isSolo = false
   ) {
+    if (isSolo) {
+      if (myScore === totalRounds) return 'A perfect run! The Sphinx and I are both impressed.'
+      if (myScore >= Math.ceil(totalRounds * 0.6))
+        return 'Nicely done. A little practice goes a long way.'
+      return 'Every round is practice. Fancy another try?'
+    }
     if (gameType === 'riddle_duel') {
       if (opponentScore === null)
         return 'Your answers are in. Let’s see if your classmate can outwit the Sphinx.'
@@ -722,7 +840,8 @@ export default class ChallengeInvitationsController {
       .where('challenge_id', challenge.id)
       .count('* as count')
 
-    if (Number(attemptCount[0]?.count ?? 0) >= 2) {
+    const isSolo = challenge.challenger_student_id === challenge.opponent_student_id
+    if (Number(attemptCount[0]?.count ?? 0) >= (isSolo ? 1 : 2)) {
       await db
         .from('challenge_invitations')
         .where('id', challenge.id)
@@ -730,7 +849,12 @@ export default class ChallengeInvitationsController {
       await this.markChallengeResultSeen(challenge.id, Number(user.studentId))
     }
 
-    session.flash('success', 'Your answers are in! Check back when your opponent has played.')
+    session.flash(
+      'success',
+      isSolo
+        ? 'Solo practice complete. See how you did!'
+        : 'Your answers are in! Check back when your opponent has played.'
+    )
     return response.redirect().toRoute('learner.challenges.show', { id: challenge.id })
   }
 }

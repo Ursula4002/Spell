@@ -313,6 +313,7 @@ Alpine.data('lexPasswordIntro', function () {
 
 Alpine.data('opponentPicker', function () {
   return {
+    mode: 'duel',
     query: '',
     selectedId: '',
     open: false,
@@ -328,6 +329,14 @@ Alpine.data('opponentPicker', function () {
       this.selectedId = option.dataset.studentId
       this.query = option.dataset.studentName
       this.open = false
+    },
+    chooseMode(mode) {
+      this.mode = mode
+      if (mode === 'solo') {
+        this.selectedId = ''
+        this.query = ''
+        this.open = false
+      }
     },
   }
 })

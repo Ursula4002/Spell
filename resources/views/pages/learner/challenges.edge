@@ -22,18 +22,27 @@
           <h2 id="reuse-vocabulary-title" class="mt-2 text-center text-lg font-bold">We’re running short on words!</h2>
           <p class="mt-2 text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">We have {{ challengeReusePrompt.availableCount }} different words for now. Your teacher can add more, or we can bring some old words back for this challenge.</p>
           <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            @form({ route: 'learner.vocabulary_requests.store', method: 'POST' })
-              <input type="hidden" name="opponentStudentId" value="{{ challengeReusePrompt.opponentStudentId }}" />
-              <input type="hidden" name="gameType" value="{{ challengeReusePrompt.gameType }}" />
-              <input type="hidden" name="durationMinutes" value="{{ challengeReusePrompt.durationMinutes }}" />
-              <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-[#e2e2e8] px-4 text-sm font-semibold text-[#62646b] dark:border-[#36363d] dark:text-[#c4c5cb]">Ask my teachers</button>
-            @end
-            @form({ route: 'learner.challenges.store', method: 'POST' })
-              <input type="hidden" name="opponentStudentId" value="{{ challengeReusePrompt.opponentStudentId }}" />
-              <input type="hidden" name="gameType" value="{{ challengeReusePrompt.gameType }}" />
-              <input type="hidden" name="durationMinutes" value="{{ challengeReusePrompt.durationMinutes }}" />
-              <input type="hidden" name="reuseVocabulary" value="true" />
-              <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white hover:bg-violet-800">Continue with reused words</button>
+            @if(challengeReusePrompt.mode === 'solo')
+              @form({ route: 'learner.challenges.solo.store', method: 'POST' })
+                <input type="hidden" name="gameType" value="{{ challengeReusePrompt.gameType }}" />
+                <input type="hidden" name="durationMinutes" value="{{ challengeReusePrompt.durationMinutes }}" />
+                <input type="hidden" name="reuseVocabulary" value="true" />
+                <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white hover:bg-violet-800">Practice with reused words</button>
+              @end
+            @else
+              @form({ route: 'learner.vocabulary_requests.store', method: 'POST' })
+                <input type="hidden" name="opponentStudentId" value="{{ challengeReusePrompt.opponentStudentId }}" />
+                <input type="hidden" name="gameType" value="{{ challengeReusePrompt.gameType }}" />
+                <input type="hidden" name="durationMinutes" value="{{ challengeReusePrompt.durationMinutes }}" />
+                <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-[#e2e2e8] px-4 text-sm font-semibold text-[#62646b] dark:border-[#36363d] dark:text-[#c4c5cb]">Ask my teachers</button>
+              @end
+              @form({ route: 'learner.challenges.store', method: 'POST' })
+                <input type="hidden" name="opponentStudentId" value="{{ challengeReusePrompt.opponentStudentId }}" />
+                <input type="hidden" name="gameType" value="{{ challengeReusePrompt.gameType }}" />
+                <input type="hidden" name="durationMinutes" value="{{ challengeReusePrompt.durationMinutes }}" />
+                <input type="hidden" name="reuseVocabulary" value="true" />
+                <button type="submit" class="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white hover:bg-violet-800">Continue with reused words</button>
+              @end
             @end
           </div>
         </section>
@@ -88,23 +97,36 @@
     <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-11">
       <section class="relative isolate overflow-hidden rounded-3xl border border-violet-200/70 bg-gradient-to-br from-white via-[#fbf9ff] to-violet-100/70 p-6 shadow-sm dark:border-violet-950 dark:from-[#14121b] dark:via-[#15131d] dark:to-[#211438] sm:p-9">
         <div aria-hidden="true" class="absolute -right-12 -top-16 -z-10 size-56 rounded-full bg-violet-300/20 blur-3xl dark:bg-violet-500/10"></div>
-        <p class="text-xs font-bold uppercase tracking-[0.15em] text-violet-700 dark:text-violet-300">Play with a classmate</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">A little friendly competition?</h1>
-        <p class="mt-3 max-w-2xl text-sm leading-6 text-[#62646b] dark:text-[#b5b6bd]">Choose a game, invite another student, and see who can solve the most rounds. You’ll both get the same challenge and can play when you’re ready.</p>
+        <p class="text-xs font-bold uppercase tracking-[0.15em] text-violet-700 dark:text-violet-300">Play your way</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Ready for a challenge?</h1>
+        <p class="mt-3 max-w-2xl text-sm leading-6 text-[#62646b] dark:text-[#b5b6bd]">Invite a classmate to compete on the same five questions, or practice solo and see how many you can solve.</p>
       </section>
 
       <div class="mt-7 grid items-start gap-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <section class="rounded-2xl border border-[#e8e8ec] bg-white p-5 shadow-sm dark:border-[#222228] dark:bg-[#111114] sm:p-6" aria-labelledby="create-challenge-heading">
-          <div class="mb-5">
-            <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">Send an invite</p>
-            <h2 id="create-challenge-heading" class="mt-1 text-lg font-bold">Choose your challenge</h2>
+        <section x-data="opponentPicker()" class="rounded-2xl border border-[#e8e8ec] bg-white p-5 shadow-sm dark:border-[#222228] dark:bg-[#111114] sm:p-6" aria-labelledby="create-challenge-heading">
+          <div class="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">Choose how to play</p>
+              <h2 id="create-challenge-heading" class="mt-1 text-lg font-bold">Choose your challenge</h2>
+            </div>
+            <button type="button" x-on:click="chooseMode(mode === 'duel' ? 'solo' : 'duel')" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-violet-300 bg-violet-50 px-3 text-xs font-semibold text-violet-800 transition hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/30 dark:text-violet-200 dark:hover:bg-violet-950/60 sm:px-4 sm:text-sm">
+              <span x-show="mode === 'duel'">
+                @svg('lucide:user-round', { width: 16, height: 16 })
+              </span>
+              <span x-show="mode === 'solo'" x-cloak>
+                @svg('lucide:users-round', { width: 16, height: 16 })
+              </span>
+              <span x-text="mode === 'duel' ? 'Practice solo' : 'Group challenge'">Practice solo</span>
+            </button>
           </div>
-          @if(opponents.length)
-            @form({ route: 'learner.challenges.store', method: 'POST', 'x-data': 'opponentPicker()' })
+          @form({ route: 'learner.challenges.store', method: 'POST' })
+              <input type="hidden" name="mode" x-bind:value="mode" />
+              <div x-show="mode === 'duel'" x-cloak>
+                @if(opponents.length)
               <div x-on:click.outside="open = false" class="relative">
                 <label for="opponent-search" class="text-sm font-semibold">Find a classmate</label>
                 <div class="relative mt-2">
-                  <input id="opponent-search" type="search" x-model="query" x-on:focus="open = true" x-on:input="selectedId = ''; open = true" x-bind:aria-expanded="open" aria-controls="opponent-options" aria-autocomplete="list" role="combobox" required placeholder="Search by name…" class="min-h-11 w-full rounded-xl border border-[#d9dbe0] bg-white py-2 pl-10 pr-3 text-sm font-normal outline-none transition placeholder:text-[#8b8e95] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d] dark:placeholder:text-[#777980]" />
+                  <input id="opponent-search" type="search" x-model="query" x-on:focus="open = true" x-on:input="selectedId = ''; open = true" x-bind:required="mode === 'duel'" x-bind:aria-expanded="open" aria-controls="opponent-options" aria-autocomplete="list" role="combobox" placeholder="Search by name…" class="min-h-11 w-full rounded-xl border border-[#d9dbe0] bg-white py-2 pl-10 pr-3 text-sm font-normal outline-none transition placeholder:text-[#8b8e95] focus:border-violet-500 focus:ring-2 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d] dark:placeholder:text-[#777980]" />
                   <input type="hidden" name="opponentStudentId" x-bind:value="selectedId" />
                   <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#8b8e95]">
                     @svg('lucide:search', { width: 16, height: 16 })
@@ -121,15 +143,23 @@
                 </div>
                 <p x-show="selectedId" class="mt-2 text-xs font-medium text-violet-700 dark:text-violet-300">Selected: <span x-text="query"></span></p>
               </div>
+                @else
+                  <div class="rounded-xl border border-dashed border-[#d4d4db] px-5 py-6 text-center dark:border-[#36363d]">
+                    <p class="text-sm font-semibold">No classmates are ready to challenge yet.</p>
+                    <p class="mt-1 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">You can still practice solo.</p>
+                  </div>
+                @end
+              </div>
 
+              <div>
               <fieldset class="mt-5 space-y-3">
-                <legend class="mb-2 text-sm font-semibold">Pick a game</legend>
+                <legend class="mb-3 text-sm font-semibold">Pick a game</legend>
                 <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-[#e8e8ec] p-4 transition hover:border-violet-300 has-[:checked]:border-violet-500 has-[:checked]:bg-violet-50/60 dark:border-[#2c2e33] dark:hover:border-violet-800 dark:has-[:checked]:bg-violet-950/20">
                   <input type="radio" name="gameType" value="word_scramble" required checked class="mt-1 size-4 shrink-0 accent-violet-700" />
                   <span class="min-w-0">
                     <span class="flex items-center gap-2 text-sm font-semibold">
                       @svg('lucide:spell-check', { width: 17, height: 17 })
-                      Word Scramble Duel
+                      <span x-text="mode === 'solo' ? 'Word Scramble' : 'Word Scramble Duel'">Word Scramble Duel</span>
                     </span>
                     <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Unscramble up to five teacher-selected words or expressions using their meanings.</span>
                   </span>
@@ -141,7 +171,7 @@
                       @svg('lucide:brain', { width: 17, height: 17 })
                       The Sphinx's Trial
                     </span>
-                    <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Solve five traditional riddles and see who can uncover the answers.</span>
+                    <span class="mt-1 block text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]" x-text="mode === 'solo' ? 'Solve five traditional riddles before time runs out.' : 'Solve five traditional riddles and see who can uncover the answers.'">Solve five traditional riddles and see who can uncover the answers.</span>
                   </span>
                 </label>
               </fieldset>
@@ -156,19 +186,21 @@
                 </select>
                 <span class="text-xs font-normal leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">The same limit applies to the whole game, not each card.</span>
               </label>
+              </div>
 
-              <button type="submit" x-bind:disabled="!selectedId" class="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
-                @svg('lucide:send', { width: 16, height: 16 })
-                Send challenge invitation
-              </button>
-            @end
-          @else
-            <div class="rounded-xl border border-dashed border-[#d4d4db] px-5 py-8 text-center dark:border-[#36363d]">
-              <p class="text-sm font-semibold">No classmates are ready to challenge yet.</p>
-              <p class="mt-1 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Student accounts with active access will appear here.</p>
-            </div>
+              <div class="mt-5 flex" x-bind:class="mode === 'solo' ? 'justify-center' : 'justify-end'">
+                <button type="submit" x-bind:disabled="mode === 'duel' && !selectedId" class="inline-flex min-h-11 w-auto min-w-52 items-center justify-center gap-2 rounded-xl bg-violet-700 px-6 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+                  <span x-show="mode === 'duel'">
+                    @svg('lucide:send', { width: 16, height: 16 })
+                  </span>
+                  <span x-show="mode === 'solo'" x-cloak>
+                    @svg('lucide:play', { width: 16, height: 16 })
+                  </span>
+                  <span x-text="mode === 'solo' ? 'Start solo practice' : 'Send challenge invitation'">Send challenge invitation</span>
+                </button>
+              </div>
           @end
-          <p class="mt-4 text-[11px] leading-5 text-[#8b8e95]">Invitations are private between the two students. Each player can submit their answers once.</p>
+          <p class="mt-4 text-[11px] leading-5 text-[#8b8e95]">Each duel invitation is private. Players can submit their answers once.</p>
         </section>
 
         <section aria-labelledby="challenge-list-heading">
@@ -205,15 +237,20 @@
                       </span>
                       <span class="min-w-0">
                         <span class="block truncate text-sm font-bold">{{ challenge.gameName }}</span>
-                        <span class="mt-1 block text-xs text-[#6b6f76] dark:text-[#a8a9b0]">{{ challenge.direction === 'incoming' ? 'From' : 'To' }} {{ challenge.otherStudentName }}</span>
+                        <span class="mt-1 block text-xs text-[#6b6f76] dark:text-[#a8a9b0]">{{ challenge.isSolo ? 'Solo practice' : `${challenge.direction === 'incoming' ? 'From' : 'To'} ${challenge.otherStudentName}` }}</span>
                       </span>
                     </div>
                     <span class="rounded-full px-2.5 py-1 text-[11px] font-semibold {{ challenge.status === 'pending' ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : challenge.status === 'accepted' ? 'bg-violet-50 text-violet-800 dark:bg-violet-950 dark:text-violet-200' : challenge.status === 'completed' ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-[#f1f2f4] text-[#62646b] dark:bg-[#1e1f23] dark:text-[#c4c5cb]' }}">{{ challenge.status === 'pending' ? (challenge.direction === 'incoming' ? 'Invitation' : 'Awaiting response') : challenge.status === 'accepted' ? 'In progress' : challenge.status === 'completed' ? 'Completed' : 'Declined' }}</span>
                   </div>
                   @if(challenge.status === 'completed')
-                    <p class="mt-4 border-t border-[#ededf0] pt-3 text-xs font-medium text-[#62646b] dark:border-[#29292f] dark:text-[#c4c5cb]">Your score: {{ challenge.myAttempt.score }}/{{ challenge.totalRounds }} <span class="px-1 text-[#b2b4ba]">·</span> Opponent: {{ challenge.opponentAttempt.score }}/{{ challenge.totalRounds }}</p>
+                    <p class="mt-4 border-t border-[#ededf0] pt-3 text-xs font-medium text-[#62646b] dark:border-[#29292f] dark:text-[#c4c5cb]">
+                      Your score: {{ challenge.myAttempt.score }}/{{ challenge.totalRounds }}
+                      @if(!challenge.isSolo)
+                        <span class="px-1 text-[#b2b4ba]">·</span> Opponent: {{ challenge.opponentAttempt.score }}/{{ challenge.totalRounds }}
+                      @end
+                    </p>
                   @elseif(challenge.status === 'accepted')
-                    <p class="mt-4 border-t border-[#ededf0] pt-3 text-xs text-[#62646b] dark:border-[#29292f] dark:text-[#c4c5cb]">{{ challenge.myAttempt ? `You scored ${challenge.myAttempt.score}/${challenge.totalRounds}. Waiting for your opponent.` : 'Your duel is ready. Open it to play.' }}</p>
+                    <p class="mt-4 border-t border-[#ededf0] pt-3 text-xs text-[#62646b] dark:border-[#29292f] dark:text-[#c4c5cb]">{{ challenge.myAttempt ? (challenge.isSolo ? `You scored ${challenge.myAttempt.score}/${challenge.totalRounds}.` : `You scored ${challenge.myAttempt.score}/${challenge.totalRounds}. Waiting for your opponent.`) : (challenge.isSolo ? 'Your solo game is ready. Open it to play.' : 'Your duel is ready. Open it to play.') }}</p>
                   @end
                 </a>
               @end
@@ -223,8 +260,8 @@
               <span class="mx-auto grid size-12 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
                 @svg('lucide:swords', { width: 21, height: 21 })
               </span>
-              <h3 class="mt-4 text-sm font-semibold">No challenges yet</h3>
-              <p class="mt-1 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Send your first invitation and get the duel started.</p>
+              <h3 class="mt-4 text-sm font-semibold">No games yet</h3>
+              <p class="mt-1 text-xs leading-5 text-[#6b6f76] dark:text-[#a8a9b0]">Start solo practice or invite a classmate to play.</p>
             </div>
           @end
         </section>
