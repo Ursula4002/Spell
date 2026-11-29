@@ -7,7 +7,9 @@ import {
 } from '#validators/challenge'
 import {
   challengeGameNames,
+  countDistinctVocabularyTerms,
   createChallengeSnapshot,
+  getPublicChallengeGrid,
   getPublicChallengeRounds,
   scoreChallenge,
   type ChallengeGameType,
@@ -15,6 +17,14 @@ import {
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import type { HttpContext } from '@adonisjs/core/http'
+
+function getChallengeDisplayName(gameType: ChallengeGameType, isSolo: boolean) {
+  if (!isSolo) return challengeGameNames[gameType]
+  if (gameType === 'word_scramble') return 'Word Scramble Practice'
+  if (gameType === 'crossword_duel') return 'Crossword Practice'
+  if (gameType === 'word_search_duel') return 'Word Search Practice'
+  return challengeGameNames[gameType]
+}
 
 export default class ChallengeInvitationsController {
   async requestVocabulary({ auth, request, response, session }: HttpContext) {
@@ -49,6 +59,7 @@ export default class ChallengeInvitationsController {
       opponentStudentId: request.input('opponentStudentId'),
       gameType: request.input('gameType'),
       durationMinutes: request.input('durationMinutes'),
+      mode: request.input('mode') === 'solo' ? 'solo' : 'duel',
     })
     session.flash('success', 'Your teachers have been notified.')
     return response.redirect().toRoute('learner.challenges.index')
@@ -175,11 +186,10 @@ export default class ChallengeInvitationsController {
             : invitation.opponentName
           : invitation.challengerName,
       direction: invitation.opponentStudentId === student.id ? 'incoming' : 'outgoing',
-      gameName:
-        invitation.challengerStudentId === invitation.opponentStudentId &&
-        invitation.gameType === 'word_scramble'
-          ? 'Word Scramble Practice'
-          : challengeGameNames[invitation.gameType as ChallengeGameType],
+      gameName: getChallengeDisplayName(
+        invitation.gameType as ChallengeGameType,
+        invitation.challengerStudentId === invitation.opponentStudentId
+      ),
       totalRounds: (JSON.parse(invitation.challengeData) as { rounds: unknown[] }).rounds.length,
       myAttempt: attempts.find(
         (attempt) => attempt.challengeId === invitation.id && attempt.studentId === student.id
@@ -215,6 +225,7 @@ export default class ChallengeInvitationsController {
       challengeInvitationMessage,
       vocabularyEntryCount: Number(vocabularyEntryCount[0]?.count ?? 0),
       challengeReusePrompt: session.flashMessages.get('challengeReusePrompt'),
+      wordSearchVocabularyPrompt: session.flashMessages.get('wordSearchVocabularyPrompt'),
       vocabularyRequestConfirmation: session.flashMessages.get('vocabularyRequestConfirmation'),
     })
   }
@@ -266,11 +277,10 @@ export default class ChallengeInvitationsController {
             ? null
             : challenge.opponentName
           : challenge.challengerName,
-      gameName:
-        challenge.challengerStudentId === challenge.opponentStudentId &&
-        challenge.gameType === 'word_scramble'
-          ? 'Word Scramble Practice'
-          : challengeGameNames[challenge.gameType as ChallengeGameType],
+      gameName: getChallengeDisplayName(
+        challenge.gameType as ChallengeGameType,
+        challenge.challengerStudentId === challenge.opponentStudentId
+      ),
       completedDate: DateTime.fromJSDate(new Date(challenge.completedAt)).toFormat(
         'MMM d, yyyy · h:mm a'
       ),
@@ -338,7 +348,7 @@ export default class ChallengeInvitationsController {
     }
 
     const vocabularyEntries =
-      gameType === 'word_scramble'
+      gameType !== 'riddle_duel'
         ? await db
             .from('vocabulary_entries')
             .whereNotNull('teacher_definition')
@@ -350,13 +360,26 @@ export default class ChallengeInvitationsController {
             )
         : []
 
-    if (gameType === 'word_scramble' && vocabularyEntries.length === 0) {
+    if (
+      gameType !== 'riddle_duel' &&
+      gameType !== 'word_search_duel' &&
+      vocabularyEntries.length === 0
+    ) {
       session.flash('error', 'Your teacher has not added vocabulary for challenges yet.')
       return response.redirect().toRoute('learner.challenges.index')
     }
 
+    if (gameType === 'word_search_duel' && countDistinctVocabularyTerms(vocabularyEntries) < 5) {
+      session.flash(
+        'wordSearchVocabularyPrompt',
+        { mode: 'duel', opponentStudentId, durationMinutes }
+      )
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
     if (
-      gameType === 'word_scramble' &&
+      gameType !== 'riddle_duel' &&
+      gameType !== 'word_search_duel' &&
       vocabularyEntries.length < 5 &&
       request.input('reuseVocabulary') !== 'true'
     ) {
@@ -373,10 +396,12 @@ export default class ChallengeInvitationsController {
 
     if (!snapshot) {
       session.flash(
-        'error',
-        gameType === 'word_scramble'
-          ? 'A challenge needs five different vocabulary entries. Ask your teacher to add at least five entries with definitions before starting a challenge.'
-          : 'The Sphinx is out of riddles for now. Please try again later.'
+        gameType === 'word_search_duel' ? 'wordSearchVocabularyPrompt' : 'error',
+        gameType === 'word_search_duel'
+          ? { mode: 'duel', opponentStudentId, durationMinutes }
+          : gameType !== 'riddle_duel'
+            ? 'A challenge needs five different vocabulary entries. Ask your teacher to add at least five entries with definitions before starting a challenge.'
+            : 'The Sphinx is out of riddles for now. Please try again later.'
       )
       return response.redirect().toRoute('learner.challenges.index')
     }
@@ -413,7 +438,7 @@ export default class ChallengeInvitationsController {
     }
 
     const vocabularyEntries =
-      gameType === 'word_scramble'
+      gameType !== 'riddle_duel'
         ? await db
             .from('vocabulary_entries')
             .whereNotNull('teacher_definition')
@@ -425,13 +450,26 @@ export default class ChallengeInvitationsController {
             )
         : []
 
-    if (gameType === 'word_scramble' && vocabularyEntries.length === 0) {
+    if (
+      gameType !== 'riddle_duel' &&
+      gameType !== 'word_search_duel' &&
+      vocabularyEntries.length === 0
+    ) {
       session.flash('error', 'Your teacher has not added vocabulary for challenges yet.')
       return response.redirect().toRoute('learner.challenges.index')
     }
 
+    if (gameType === 'word_search_duel' && countDistinctVocabularyTerms(vocabularyEntries) < 5) {
+      session.flash(
+        'wordSearchVocabularyPrompt',
+        { mode: 'solo', durationMinutes }
+      )
+      return response.redirect().toRoute('learner.challenges.index')
+    }
+
     if (
-      gameType === 'word_scramble' &&
+      gameType !== 'riddle_duel' &&
+      gameType !== 'word_search_duel' &&
       vocabularyEntries.length < 5 &&
       request.input('reuseVocabulary') !== 'true'
     ) {
@@ -446,7 +484,12 @@ export default class ChallengeInvitationsController {
 
     const snapshot = await this.createSnapshot(gameType, vocabularyEntries)
     if (!snapshot) {
-      session.flash('error', 'The challenge could not be created. Please try again.')
+      session.flash(
+        gameType === 'word_search_duel' ? 'wordSearchVocabularyPrompt' : 'error',
+        gameType === 'word_search_duel'
+          ? { mode: 'solo', durationMinutes }
+          : 'The challenge could not be created. Please try again.'
+      )
       return response.redirect().toRoute('learner.challenges.index')
     }
 
@@ -553,7 +596,7 @@ export default class ChallengeInvitationsController {
     } | null = null
     let lexMessage = ''
     if (myAttempt) {
-      if (gameType === 'word_scramble') {
+      if (gameType !== 'riddle_duel') {
         const challengeEntryIds = snapshot.rounds
           .map((round) => Number(round.id?.replace('vocabulary:', '')))
           .filter(Number.isSafeInteger)
@@ -599,20 +642,29 @@ export default class ChallengeInvitationsController {
       totalRounds: snapshot.rounds.length,
       durationSeconds,
       durationMinutes: durationSeconds / 60,
-      gameName:
-        isSolo && gameType === 'word_scramble'
-          ? 'Word Scramble Practice'
-          : challengeGameNames[gameType],
+      gameName: getChallengeDisplayName(gameType, isSolo),
       challengeIntroMessage:
-        gameType === 'riddle_duel'
+        gameType === 'word_search_duel'
           ? isSolo
-            ? "The Sphinx has a riddle for you! Read each one carefully and see if you can uncover the answer before time runs out. Think you've got what it takes?"
-            : "The Sphinx has a riddle for you! Read each riddle carefully and see if you can uncover the answer before your opponent does. Think you've got what it takes?"
-          : null,
+            ? 'Find the hidden words by dragging across the letters horizontally or vertically. How many can you spot before time runs out?'
+            : 'Find the hidden words by dragging across the letters horizontally or vertically. How many can you spot before your opponent does?'
+          : gameType === 'crossword_duel'
+            ? isSolo
+              ? 'The crossword is ready! Read each clue, fill in the matching word, and see how many you can uncover before time runs out.'
+              : 'The crossword is ready! Read each clue, fill in the matching word, and see how many you can uncover before your classmate does.'
+            : gameType === 'riddle_duel'
+              ? isSolo
+                ? "The Sphinx has a riddle for you! Read each one carefully and see if you can uncover the answer before time runs out. Think you've got what it takes?"
+                : "The Sphinx has a riddle for you! Read each riddle carefully and see if you can uncover the answer before your opponent does. Think you've got what it takes?"
+              : null,
       rounds: getPublicChallengeRounds(gameType, challenge.challenge_data).map((round, index) => ({
         ...round,
         number: index + 1,
       })),
+      wordSearchCells: getPublicChallengeGrid(gameType, challenge.challenge_data).flatMap(
+        (row, rowIndex) =>
+          row.map((letter, columnIndex) => ({ letter, row: rowIndex, column: columnIndex }))
+      ),
       isOpponent: !isSolo && challenge.opponent_student_id === student.id,
     })
   }
@@ -694,11 +746,38 @@ export default class ChallengeInvitationsController {
     isSolo = false
   ) {
     if (isSolo) {
-      if (myScore === totalRounds) return 'A perfect run! The Sphinx and I are both impressed.'
+      if (myScore === totalRounds) {
+        if (gameType === 'riddle_duel') return 'A perfect run! The Sphinx and I are both impressed.'
+        if (gameType === 'crossword_duel')
+          return 'A perfect run! You filled every space in the grid.'
+        if (gameType === 'word_search_duel')
+          return 'You found every hidden word. The grid never stood a chance!'
+        return 'A perfect run! You unscrambled every word.'
+      }
       if (myScore >= Math.ceil(totalRounds * 0.6))
         return 'Nicely done. A little practice goes a long way.'
       return 'Every round is practice. Fancy another try?'
     }
+    if (gameType === 'word_search_duel') {
+      if (opponentScore === null)
+        return 'Your word hunt is complete. Let’s see how many your opponent can find.'
+      if (myScore === opponentScore) return 'A tie! You both have a sharp eye for hidden words.'
+      return myScore > opponentScore
+        ? 'You spotted more hidden words this time. Nicely done!'
+        : 'Your opponent spotted more words this time. The next grid could be yours.'
+    }
+    if (gameType === 'crossword_duel') {
+      if (opponentScore === null)
+        return 'Your grid is filled. Let’s see how many words your classmate found.'
+      if (myScore === opponentScore) return 'A draw! The grid kept both of you equally busy.'
+      if (myScore > opponentScore) {
+        return myScore >= Math.ceil(totalRounds * 0.8)
+          ? 'You found your way through that grid like a true word wizard.'
+          : 'You found more words this time. The grid was on your side!'
+      }
+      return 'Your classmate found more words this round. The next grid is yours.'
+    }
+
     if (gameType === 'riddle_duel') {
       if (opponentScore === null)
         return 'Your answers are in. Let’s see if your classmate can outwit the Sphinx.'
@@ -823,7 +902,11 @@ export default class ChallengeInvitationsController {
       { length: snapshot.rounds.length },
       (_, index) => submittedAnswers[index] ?? ''
     )
-    const score = scoreChallenge(challenge.challenge_data, answers)
+    const score = scoreChallenge(
+      challenge.challenge_data,
+      answers,
+      challenge.game_type as ChallengeGameType
+    )
     const now = DateTime.now().toSQL()!
 
     await db.table('challenge_attempts').insert({

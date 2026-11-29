@@ -42,7 +42,7 @@
           @if(challenge.status === 'pending')
             {{ isOpponent ? `${challenger.fullName} challenged you.` : `You challenged ${opponent.fullName}.` }}
           @elseif(challenge.status === 'accepted')
-            {{ isSolo ? 'Play five questions and see how many you can solve.' : isOpponent ? `${challenger.fullName} challenged you.` : `You challenged ${opponent.fullName}.` }}
+            {{ isSolo ? (challenge.game_type === 'word_search_duel' ? 'Find the hidden words in the grid.' : 'Play five questions and see how many you can solve.') : isOpponent ? `${challenger.fullName} challenged you.` : `You challenged ${opponent.fullName}.` }}
           @elseif(challenge.status === 'completed')
             {{ isSolo ? `You scored ${myAttempt.score}/${totalRounds}.` : winnerName ? (winnerName === student.fullName ? 'You won the game!' : `${opponent.fullName} won the game.`) : 'The game ended in a tie.' }}
           @elseif(challenge.status === 'declined')
@@ -84,7 +84,12 @@
           @each(attempt in attempts)
             <div class="rounded-2xl border border-[#e8e8ec] bg-white p-5 dark:border-[#222228] dark:bg-[#111114]">
               <p class="text-xs font-medium text-[#6b6f76] dark:text-[#a8a9b0]">{{ attempt.studentName }}</p>
-              <p class="mt-1 text-2xl font-bold">{{ attempt.score }}<span class="text-sm font-medium text-[#8b8e95]"> / {{ totalRounds }}</span></p>
+              <p class="mt-1 text-2xl font-bold">
+                {{ attempt.score }}
+                @if(challenge.game_type !== 'word_search_duel' || allPlayersFinished)
+                  <span class="text-sm font-medium text-[#8b8e95]"> / {{ totalRounds }}</span>
+                @end
+              </p>
               <p class="mt-1 text-xs {{ attempt.studentId === student.id ? 'text-emerald-700 dark:text-emerald-300' : 'text-[#777980] dark:text-[#92939b]' }}">{{ attempt.studentId === student.id ? 'Your score' : 'Classmate’s score' }}</p>
             </div>
           @end
@@ -98,7 +103,12 @@
             <template x-if="result?.opponentAttempt">
               <div class="rounded-2xl border border-[#e8e8ec] bg-white p-5 dark:border-[#222228] dark:bg-[#111114]" x-transition.opacity>
                 <p class="text-xs font-medium text-[#6b6f76] dark:text-[#a8a9b0]" x-text="result.opponentAttempt.studentName"></p>
-                <p class="mt-1 text-2xl font-bold"><span x-text="result.opponentAttempt.score"></span><span class="text-sm font-medium text-[#8b8e95]"> / {{ totalRounds }}</span></p>
+                <p class="mt-1 text-2xl font-bold">
+                  <span x-text="result.opponentAttempt.score"></span>
+                  @if(challenge.game_type !== 'word_search_duel' || allPlayersFinished)
+                    <span class="text-sm font-medium text-[#8b8e95]"> / {{ totalRounds }}</span>
+                  @end
+                </p>
                 <p class="mt-1 text-xs text-[#777980] dark:text-[#92939b]">Classmate’s score</p>
               </div>
             </template>
@@ -148,12 +158,12 @@
             <p class="mt-1 text-sm text-emerald-900/80 dark:text-emerald-200/80">{{ isSolo ? 'Every round is a chance to sharpen your skills. Play again whenever you like.' : 'Great effort from both of you. Challenge another classmate for a rematch.' }}</p>
             <div class="mt-4 grid gap-2 sm:grid-cols-2">
               @each(item in answerKey)
-                <p class="rounded-lg bg-white/70 px-3 py-2 text-xs text-emerald-950 dark:bg-[#111114]/70 dark:text-emerald-100"><span class="font-semibold">Round {{ item.number }}:</span> {{ item.answer }}</p>
+                <p class="rounded-lg bg-white/70 px-3 py-2 text-xs text-emerald-950 dark:bg-[#111114]/70 dark:text-emerald-100"><span class="font-semibold">{{ challenge.game_type === 'word_search_duel' ? 'Word' : 'Round' }} {{ item.number }}:</span> {{ item.answer }}</p>
               @end
             </div>
           </section>
         @elseif(!myAttempt)
-          <section x-data="challengeGame({{ totalRounds }}, {{ durationSeconds }}, {{ challenge.id }}, {{ student.id }})" data-intro-message="{{ challengeIntroMessage ?? '' }}" class="mt-6 overflow-hidden rounded-2xl border border-[#e8e8ec] bg-white shadow-sm dark:border-[#222228] dark:bg-[#111114]" aria-labelledby="play-game-heading">
+          <section x-data="challengeGame({{ totalRounds }}, {{ durationSeconds }}, {{ challenge.id }}, {{ student.id }})" data-game-type="{{ challenge.game_type }}" data-intro-message="{{ challengeIntroMessage ?? '' }}" class="mt-6 overflow-hidden rounded-2xl border border-[#e8e8ec] bg-white shadow-sm dark:border-[#222228] dark:bg-[#111114]" aria-labelledby="play-game-heading">
             <audio x-ref="backgroundMusic" src="/audio/game-soundtrack.mp3" preload="none" loop></audio>
             <section x-show="!gameStarted && !timeExpired" x-transition.opacity.duration.300ms x-cloak class="m-5 rounded-2xl border border-violet-200 bg-gradient-to-br from-white to-violet-50 p-5 shadow-sm dark:border-violet-900 dark:from-[#14121b] dark:to-violet-950/30 sm:m-7 sm:p-7" aria-labelledby="lex-game-intro-heading">
               <div class="flex items-start gap-4 sm:gap-5">
@@ -189,7 +199,7 @@
               <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="order-2 min-w-0 flex-1 sm:order-1">
                   <h2 id="play-game-heading" class="text-lg font-bold">Your challenge</h2>
-                  <p class="mt-1 text-sm text-[#62646b] dark:text-[#a8a9b0]">You have {{ durationMinutes }} minutes for the whole game. Unanswered rounds count as incorrect.</p>
+                  <p class="mt-1 text-sm text-[#62646b] dark:text-[#a8a9b0]">You have {{ durationMinutes }} minutes for the whole game. Unanswered {{ challenge.game_type === 'word_search_duel' ? 'words' : 'rounds' }} count as incorrect.</p>
                 </div>
                 <div class="order-1 flex w-full shrink-0 items-center justify-end gap-2 sm:order-2 sm:w-auto sm:gap-2.5">
                   <span x-bind:class="timerUrgent ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300' : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300'" class="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-bold tabular-nums" aria-label="Time left in the game">
@@ -205,10 +215,10 @@
                     </span>
                     <span class="sr-only" x-text="soundBlocked ? 'Sound blocked; retry soundtrack' : soundEnabled ? 'Sound on' : 'Sound off'"></span>
                   </button>
-                  <span class="inline-flex shrink-0 rounded-full bg-violet-50 px-2.5 py-1.5 text-[11px] font-bold text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 sm:px-3 sm:text-xs" x-text="`${currentRound + 1} / {{ totalRounds }}`"></span>
+                  <span class="inline-flex shrink-0 rounded-full bg-violet-50 px-2.5 py-1.5 text-[11px] font-bold text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 sm:px-3 sm:text-xs" x-text="'{{ challenge.game_type === 'word_search_duel' ? 'Word hunt' : '' }}' || `${currentRound + 1} / {{ totalRounds }}`"></span>
                 </div>
               </div>
-              <div class="mt-4 h-2 overflow-hidden rounded-full bg-violet-100 dark:bg-[#292432]" role="progressbar" aria-label="Challenge progress" aria-valuemin="1" aria-valuemax="{{ totalRounds }}" x-bind:aria-valuenow="currentRound + 1">
+              <div x-show="!isWordSearch" class="mt-4 h-2 overflow-hidden rounded-full bg-violet-100 dark:bg-[#292432]" role="progressbar" aria-label="Challenge progress" aria-valuemin="1" aria-valuemax="{{ totalRounds }}" x-bind:aria-valuenow="currentRound + 1">
                 <div class="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 transition-[width] duration-300 motion-reduce:transition-none" x-bind:style="`width: ${((currentRound + 1) / {{ totalRounds }}) * 100}%`"></div>
               </div>
             </div>
@@ -236,21 +246,55 @@
                 <img src="/images/auth/lex-welcome-pose.png" alt="" aria-hidden="true" class="h-12 w-11 shrink-0 object-contain motion-safe:animate-lex-welcome motion-reduce:animate-none" />
                 <div class="min-w-0 flex-1">
                   <p class="text-xs font-bold text-violet-800 dark:text-violet-200">A quick tip from Lex</p>
-                  <p class="mt-0.5 text-xs leading-5 text-[#55575e] dark:text-[#c4c5cb]">{{ challenge.game_type === 'word_scramble' ? 'Look for familiar letter patterns, then use each teacher-selected meaning as a clue.' : 'Read each riddle carefully and try to uncover its answer.' }}</p>
+                  <p class="mt-0.5 text-xs leading-5 text-[#55575e] dark:text-[#c4c5cb]">{{ challenge.game_type === 'word_search_duel' ? 'Scan in every direction. Words may run forwards, backwards, vertically, or diagonally.' : challenge.game_type === 'word_scramble' ? 'Look for familiar letter patterns, then use each teacher-selected meaning as a clue.' : challenge.game_type === 'crossword_duel' ? 'Read each teacher-selected meaning and fill the matching word into the grid.' : 'Read each riddle carefully and try to uncover its answer.' }}</p>
                 </div>
                 <button type="button" x-on:click="guideOpen = false" aria-label="Dismiss Lex’s tip" class="grid size-8 shrink-0 place-items-center rounded-lg text-[#777980] hover:bg-white dark:hover:bg-[#111114]">×</button>
               </div>
             </div>
             @form({ route: 'learner.challenges.answers', routeParams: { id: challenge.id }, method: 'POST', 'x-ref': 'challengeForm', 'x-on:submit': 'submitting = true; saveSoundPosition(); saveState(); if (soundEnabled) playEffect("submit")' })
               <div x-show="gameStarted && !timeExpired" x-cloak class="p-5 sm:p-7" aria-live="polite">
+                @if(challenge.game_type === 'word_search_duel')
+                  <div class="rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-4 dark:border-violet-950 dark:from-[#14121b] dark:to-[#1b1428] sm:p-6">
+                    <p class="text-center text-xs font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-300">Find the hidden words</p>
+                    <p class="mt-2 text-center text-sm text-[#62646b] dark:text-[#c4c5cb]">Drag across adjacent letters horizontally or vertically to mark a word.</p>
+                    <div class="mt-5 overflow-x-auto pb-2" role="grid" aria-label="Word search letter grid" x-on:pointermove.window="moveWordSelection($event)" x-on:pointerup.window="finishWordSelection()" x-on:pointercancel.window="finishWordSelection()">
+                      <div class="mx-auto grid w-max gap-0.5 rounded-xl border border-violet-200 bg-violet-100 p-1.5 dark:border-violet-900 dark:bg-[#0b0b0d] sm:gap-1 sm:p-2" style="grid-template-columns: repeat(8, minmax(0, 1fr))" x-on:contextmenu.prevent>
+                        @each(cell in wordSearchCells)
+                          <button type="button" role="gridcell" data-grid-cell data-row="{{ cell.row }}" data-column="{{ cell.column }}" aria-label="Row {{ cell.row + 1 }}, column {{ cell.column + 1 }}: {{ cell.letter }}" x-on:pointerdown="beginWordSelection($event, {{ cell.row }}, {{ cell.column }})" x-bind:class="isWordCellSelected({{ cell.row }}, {{ cell.column }}) ? 'bg-violet-700 text-white ring-2 ring-violet-300 dark:bg-violet-500' : 'bg-white text-violet-950 dark:bg-[#18151f] dark:text-violet-100'" class="grid size-7 touch-none select-none place-items-center rounded-md text-sm font-bold shadow-sm transition-colors sm:size-10 sm:text-base">{{ cell.letter }}</button>
+                        @end
+                      </div>
+                    </div>
+                    <div class="mt-3 flex justify-end">
+                      <button type="button" x-on:click="undoWordSelection()" x-bind:disabled="selectedWordPaths.length === 0" class="min-h-9 rounded-lg px-3 text-xs font-semibold text-violet-800 underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-40 dark:text-violet-200">Undo last selection</button>
+                    </div>
+                  </div>
+                  <template x-for="(answer, index) in answers" x-bind:key="index">
+                    <input type="hidden" name="answers[]" x-bind:value="answer" />
+                  </template>
+                @else
                 @each(round in rounds)
                   <div x-show="currentRound === {{ round.number - 1 }}" x-transition.opacity.duration.200ms x-cloak class="min-h-64 rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-5 dark:border-violet-950 dark:from-[#14121b] dark:to-[#1b1428] sm:p-8">
-                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-300">{{ challenge.game_type === 'word_scramble' ? 'Unscramble the word or expression' : 'Solve the riddle' }}</p>
+                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-300">{{ challenge.game_type === 'word_scramble' ? 'Unscramble the word or expression' : challenge.game_type === 'crossword_duel' ? 'Fill in the crossword' : 'Solve the riddle' }}</p>
                     @if(challenge.game_type === 'word_scramble')
                       <p class="mt-5 text-center text-4xl font-black tracking-[0.18em] text-violet-950 dark:text-white sm:text-5xl">{{ round.scramble }}</p>
                       <p class="mx-auto mt-3 max-w-xl text-center text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">{{ round.clue }}</p>
                       <label for="answer-{{ round.number }}" class="sr-only">Your word</label>
                       <input id="answer-{{ round.number }}" name="answers[]" x-model="answers[{{ round.number - 1 }}]" x-on:input="$nextTick(() => saveState())" x-bind:readonly="timeExpired" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" class="mx-auto mt-6 block min-h-12 w-full max-w-md rounded-xl border border-[#d9dbe0] bg-white px-4 text-center text-base outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]" placeholder="Type your answer" />
+                    @elseif(challenge.game_type === 'crossword_duel')
+                      <p class="mx-auto mt-5 max-w-xl text-center text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">{{ round.clue }}</p>
+                      <div class="mt-5 overflow-x-auto pb-2" role="img" aria-label="Crossword answer letter slots">
+                        <div class="mx-auto flex w-max gap-1.5">
+                          @each(cell in round.cells)
+                            @if(cell === null)
+                              <span class="w-3 shrink-0"></span>
+                            @else
+                              <span class="grid size-8 shrink-0 place-items-center rounded-md border border-violet-300 bg-white text-base font-bold uppercase text-violet-950 dark:border-violet-800 dark:bg-[#0b0b0d] dark:text-white sm:size-9" x-text="(answers[{{ round.number - 1 }}] || '').replace(/[^a-z0-9]/gi, '').charAt({{ cell }}).toUpperCase()"></span>
+                            @end
+                          @end
+                        </div>
+                      </div>
+                      <label for="answer-{{ round.number }}" class="sr-only">Your crossword word</label>
+                      <input id="answer-{{ round.number }}" name="answers[]" x-model="answers[{{ round.number - 1 }}]" x-on:input="$nextTick(() => saveState())" x-bind:readonly="timeExpired" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" class="mx-auto mt-4 block min-h-12 w-full max-w-md rounded-xl border border-[#d9dbe0] bg-white px-4 text-center text-base outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15 dark:border-[#36363d] dark:bg-[#0b0b0d]" placeholder="Type the word that fits" />
                     @else
                       <p class="mx-auto mt-6 max-w-2xl text-center text-xl font-semibold leading-8 sm:text-2xl">{{ round.prompt }}</p>
                       <label for="answer-{{ round.number }}" class="sr-only">Your answer</label>
@@ -279,6 +323,18 @@
                     <span class="hidden sm:inline" x-text="submitting ? 'Submitting…' : answers[currentRound].trim() ? 'Submit my answers' : 'Skip and submit'">Submit my answers</span>
                   </button>
                 </div>
+                @end
+                @if(challenge.game_type === 'word_search_duel')
+                  <div class="mt-5 flex justify-end">
+                    <button type="submit" x-bind:disabled="submitting" class="inline-flex min-h-11 min-w-44 items-center justify-center gap-2 rounded-xl bg-violet-700 px-6 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+                      <span x-show="submitting" class="size-4 animate-spin rounded-full border-2 border-white border-r-transparent" role="status" aria-label="Submitting answers"></span>
+                      <span x-show="!submitting">
+                        @svg('lucide:send', { width: 16, height: 16 })
+                      </span>
+                      <span x-text="submitting ? 'Submitting…' : 'Submit my words'">Submit my words</span>
+                    </button>
+                  </div>
+                @end
                 <p x-show="submissionError" class="mt-3 text-sm font-medium text-red-700 dark:text-red-300">The submission is taking too long. You can try sending your answers again.</p>
               </div>
             @end
@@ -291,7 +347,7 @@
             <p class="mt-1 text-sm text-emerald-900/80 dark:text-emerald-200/80">Both scores are in. Here are the answers from your duel.</p>
             <div class="mt-4 grid gap-2 sm:grid-cols-2">
               <template x-for="item in result.answerKey" x-bind:key="item.number">
-                <p class="rounded-lg bg-white/70 px-3 py-2 text-xs text-emerald-950 dark:bg-[#111114]/70 dark:text-emerald-100"><span class="font-semibold">Round <span x-text="item.number"></span>:</span> <span x-text="item.answer"></span></p>
+                <p class="rounded-lg bg-white/70 px-3 py-2 text-xs text-emerald-950 dark:bg-[#111114]/70 dark:text-emerald-100"><span class="font-semibold">{{ challenge.game_type === 'word_search_duel' ? 'Word' : 'Round' }} <span x-text="item.number"></span>:</span> <span x-text="item.answer"></span></p>
               </template>
             </div>
           </section>

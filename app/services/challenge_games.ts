@@ -1,11 +1,16 @@
 export const challengeGameNames = {
   word_scramble: 'Word Scramble Duel',
   riddle_duel: "The Sphinx's Trial",
+  crossword_duel: 'Crossword Challenge',
+  word_search_duel: 'Word Search Duel',
 } as const
 
 export type ChallengeGameType = keyof typeof challengeGameNames
 
 const roundsPerChallenge = 5
+const wordsPerWordSearch = 7
+const wordSearchRows = 5
+const wordSearchColumns = 8
 
 type VocabularyGameEntry = {
   id: number
@@ -43,6 +48,10 @@ function normalize(value: string) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLocaleLowerCase('en-US')
     .replace(/[^a-z0-9]/g, '')
+}
+
+function toGridWord(value: string) {
+  return normalize(value).replace(/[^a-z]/g, '')
 }
 
 function shuffle<T>(items: T[]) {
@@ -88,6 +97,122 @@ function scrambleTerm(term: string) {
   })
 }
 
+function createWordSearchGrid(words: string[]) {
+  const directions = [[0, 1], [0, -1], [1, 0], [-1, 0]]
+  const orderedWords = shuffle(words).sort((first, second) => second.length - first.length)
+
+  for (let boardAttempt = 0; boardAttempt < 80; boardAttempt++) {
+    const grid = Array.from({ length: wordSearchRows }, () => Array(wordSearchColumns).fill(''))
+    const placements = new Map<string, string>()
+    let allPlaced = true
+
+    for (const word of orderedWords) {
+      let placed = false
+      for (let attempt = 0; attempt < 250 && !placed; attempt++) {
+        const [rowStep, columnStep] = directions[Math.floor(Math.random() * directions.length)]
+        const row = Math.floor(Math.random() * wordSearchRows)
+        const column = Math.floor(Math.random() * wordSearchColumns)
+        const endRow = row + rowStep * (word.length - 1)
+        const endColumn = column + columnStep * (word.length - 1)
+        if (
+          endRow < 0 ||
+          endRow >= wordSearchRows ||
+          endColumn < 0 ||
+          endColumn >= wordSearchColumns
+        ) continue
+
+        const fits = Array.from(word).every((letter, index) => {
+          const existing = grid[row + rowStep * index][column + columnStep * index]
+          return !existing || existing === letter
+        })
+        if (!fits) continue
+
+        const path: string[] = []
+        Array.from(word).forEach((letter, index) => {
+          const targetRow = row + rowStep * index
+          const targetColumn = column + columnStep * index
+          grid[targetRow][targetColumn] = letter
+          path.push(`${targetRow},${targetColumn}`)
+        })
+        placements.set(word, path.join(';'))
+        placed = true
+      }
+      if (!placed) {
+        allPlaced = false
+        break
+      }
+    }
+
+    if (allPlaced) {
+      return {
+        grid: grid.map((row) => row.map((letter) => letter || String.fromCharCode(65 + Math.floor(Math.random() * 26)))),
+        placements,
+      }
+    }
+  }
+
+  if (words.length <= wordSearchRows) {
+    const grid = Array.from({ length: wordSearchRows }, () => Array(wordSearchColumns).fill(''))
+    const placements = new Map<string, string>()
+    for (const [row, word] of shuffle(words).entries()) {
+      const startColumn = Math.floor(Math.random() * (wordSearchColumns - word.length + 1))
+      const reversed = Math.random() < 0.5
+      const path = Array.from(word, (_, index) => {
+        const column = reversed ? startColumn + word.length - index - 1 : startColumn + index
+        return `${row},${column}`
+      })
+      Array.from(word).forEach((letter, index) => {
+        const column = reversed ? startColumn + word.length - index - 1 : startColumn + index
+        grid[row][column] = letter
+      })
+      placements.set(word, path.join(';'))
+    }
+    return {
+      grid: grid.map((row) => row.map((letter) => letter || String.fromCharCode(65 + Math.floor(Math.random() * 26)))),
+      placements,
+    }
+  }
+
+  if (words.every((word) => word.length <= wordSearchRows) && words.length <= wordSearchColumns) {
+    const grid = Array.from({ length: wordSearchRows }, () => Array(wordSearchColumns).fill(''))
+    const placements = new Map<string, string>()
+    for (const [column, word] of shuffle(words).entries()) {
+      const startRow = Math.floor(Math.random() * (wordSearchRows - word.length + 1))
+      const reversed = Math.random() < 0.5
+      const path = Array.from(word, (_, index) => {
+        const row = reversed ? startRow + word.length - index - 1 : startRow + index
+        return `${row},${column}`
+      })
+      Array.from(word).forEach((letter, index) => {
+        const row = reversed ? startRow + word.length - index - 1 : startRow + index
+        grid[row][column] = letter
+      })
+      placements.set(word, path.join(';'))
+    }
+    return {
+      grid: grid.map((row) => row.map((letter) => letter || String.fromCharCode(65 + Math.floor(Math.random() * 26)))),
+      placements,
+    }
+  }
+
+  return null
+}
+
+export function countDistinctVocabularyTerms(entries: VocabularyGameEntry[]) {
+  return new Set(
+    entries
+      .map((entry) => toGridWord(entry.term))
+      .filter((term) => term.length > 1 && term.length <= wordSearchColumns)
+  ).size
+}
+
+export function getChallengeRoundCount(gameType: ChallengeGameType, availableCount = Infinity) {
+  if (gameType !== 'word_search_duel') return roundsPerChallenge
+  if (availableCount >= wordsPerWordSearch) return wordsPerWordSearch
+  if (availableCount >= roundsPerChallenge) return roundsPerChallenge
+  return 0
+}
+
 export function createChallengeSnapshot(
   gameType: ChallengeGameType,
   vocabularyEntries: VocabularyGameEntry[],
@@ -106,19 +231,34 @@ export function createChallengeSnapshot(
     return rounds.length === roundsPerChallenge ? { rounds } : null
   }
 
-  const distinctEntries = Array.from(
-    new Map(vocabularyEntries.map((entry) => [entry.id, entry])).values()
-  )
+  const uniqueEntries = new Map<string, VocabularyGameEntry>()
+  for (const entry of vocabularyEntries) {
+    const key = gameType === 'word_search_duel' ? toGridWord(entry.term) : String(entry.id)
+    if (
+      key &&
+      (gameType !== 'word_search_duel' || key.length > 1 && key.length <= wordSearchColumns) &&
+      !uniqueEntries.has(key)
+    ) uniqueEntries.set(key, entry)
+  }
+  const distinctEntries = Array.from(uniqueEntries.values())
   const availableEntries = shuffle(distinctEntries).sort((first, second) => {
     const firstUsage = usage.get(`vocabulary:${first.id}`) ?? { count: 0, lastUsedAt: 0 }
     const secondUsage = usage.get(`vocabulary:${second.id}`) ?? { count: 0, lastUsedAt: 0 }
-    return firstUsage.count - secondUsage.count || firstUsage.lastUsedAt - secondUsage.lastUsedAt
+    return (
+      firstUsage.count - secondUsage.count ||
+      firstUsage.lastUsedAt - secondUsage.lastUsedAt ||
+      (gameType === 'word_search_duel'
+        ? toGridWord(first.term).length - toGridWord(second.term).length
+        : 0)
+    )
   })
-  const selectedEntries = availableEntries.slice(0, roundsPerChallenge)
-  while (selectedEntries.length < roundsPerChallenge && availableEntries.length) {
+  const requiredCount = getChallengeRoundCount(gameType, availableEntries.length)
+  if (requiredCount === 0) return null
+  let selectedEntries = availableEntries.slice(0, requiredCount)
+  while (selectedEntries.length < requiredCount && availableEntries.length) {
     selectedEntries.push(availableEntries[selectedEntries.length % availableEntries.length])
   }
-  const rounds = selectedEntries.map((entry) => {
+  const buildVocabularyRounds = (entries: VocabularyGameEntry[]) => entries.map((entry) => {
     const answer = entry.term.trim()
     const shared = {
       id: `vocabulary:${entry.id}`,
@@ -136,27 +276,90 @@ export function createChallengeSnapshot(
       }
     }
 
+    if (gameType === 'crossword_duel') {
+      const answerLength = normalize(answer).length
+      let letterIndex = 0
+      return {
+        ...shared,
+        clue: entry.teacherDefinition,
+        answerLength,
+        cells: Array.from(answer.toLocaleUpperCase('en-US').replace(/[^A-Z0-9 ]/g, ''), (character) =>
+          character === ' ' ? null : letterIndex++
+        ),
+      }
+    }
+
     return shared
   })
+  let rounds = buildVocabularyRounds(selectedEntries)
 
-  if (rounds.length !== roundsPerChallenge) return null
+  if (rounds.length !== requiredCount) return null
+  if (gameType === 'word_search_duel') {
+    let wordSearch = createWordSearchGrid(rounds.map((round) => toGridWord(round.answer)))
+    if (!wordSearch && requiredCount === wordsPerWordSearch) {
+      selectedEntries = availableEntries.slice(0, roundsPerChallenge)
+      rounds = buildVocabularyRounds(selectedEntries)
+      wordSearch = createWordSearchGrid(rounds.map((round) => toGridWord(round.answer)))
+    }
+    if (!wordSearch) return null
+    return {
+      rounds: rounds.map((round) => ({
+        ...round,
+        path: wordSearch.placements.get(toGridWord(round.answer)),
+      })),
+      grid: wordSearch.grid,
+    }
+  }
 
   return { rounds }
+}
+
+export function getPublicChallengeGrid(gameType: ChallengeGameType, snapshot: string) {
+  if (gameType !== 'word_search_duel') return []
+  const challenge = JSON.parse(snapshot) as { grid?: string[][] }
+  return challenge.grid ?? []
 }
 
 export function getPublicChallengeRounds(gameType: ChallengeGameType, snapshot: string) {
   const challenge = JSON.parse(snapshot) as NonNullable<ReturnType<typeof createChallengeSnapshot>> | null
   if (!challenge) return []
 
-  return challenge.rounds.map((round) =>
-    gameType === 'word_scramble'
-      ? { scramble: 'scramble' in round ? round.scramble : undefined, clue: 'clue' in round ? round.clue : undefined }
-      : { prompt: 'prompt' in round ? round.prompt : undefined }
-  )
+  return challenge.rounds.map((round) => {
+    if (gameType === 'word_scramble') {
+      return {
+        scramble: 'scramble' in round ? round.scramble : undefined,
+        clue: 'clue' in round ? round.clue : undefined,
+      }
+    }
+    if (gameType === 'crossword_duel') {
+      return {
+        clue: 'clue' in round ? round.clue : undefined,
+        answerLength: 'answerLength' in round ? round.answerLength : undefined,
+        cells: 'cells' in round ? round.cells : [],
+      }
+    }
+    return { prompt: 'prompt' in round ? round.prompt : undefined }
+  })
 }
 
-export function scoreChallenge(snapshot: string, answers: string[]) {
+export function scoreChallenge(snapshot: string, answers: string[], gameType?: ChallengeGameType) {
   const challenge = JSON.parse(snapshot) as NonNullable<ReturnType<typeof createChallengeSnapshot>>
+
+  if (gameType === 'word_search_duel') {
+    const canonicalPath = (path: string) => {
+      const cells = path.split(';')
+      const reversed = [...cells].reverse()
+      return cells.join(';') < reversed.join(';') ? cells.join(';') : reversed.join(';')
+    }
+    const hiddenPaths = new Set(
+      challenge.rounds
+        .map((round) => ('path' in round ? round.path : undefined))
+        .filter((path): path is string => Boolean(path))
+        .map(canonicalPath)
+    )
+    const selectedPaths = new Set(answers.map(canonicalPath).filter((path) => hiddenPaths.has(path)))
+    return selectedPaths.size
+  }
 
   return challenge.rounds.reduce((score, round, index) => {
     const submittedAnswer = normalize(answers[index] || '')
