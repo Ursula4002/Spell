@@ -32,7 +32,13 @@ export default class ChallengeInvitationsController {
         status: 'open',
         created_at: requestedAt,
       })
-      await db.from('students').where('id', user.studentId).update({ vocabulary_updates_seen_at: requestedAt, vocabulary_updates_seen_entry_id: Number(latestVocabularyEntry?.id ?? 0) })
+      await db
+        .from('students')
+        .where('id', user.studentId)
+        .update({
+          vocabulary_updates_seen_at: requestedAt,
+          vocabulary_updates_seen_entry_id: Number(latestVocabularyEntry?.id ?? 0),
+        })
     }
 
     session.flash('vocabularyRequestConfirmation', {
@@ -180,7 +186,9 @@ export default class ChallengeInvitationsController {
     const olderChallengeCount = await db
       .from('challenge_invitations')
       .where('status', 'completed')
-      .where((query) => query.where('challenger_student_id', student.id).orWhere('opponent_student_id', student.id))
+      .where((query) =>
+        query.where('challenger_student_id', student.id).orWhere('opponent_student_id', student.id)
+      )
       .count('* as count')
 
     return view.render('pages/learner/challenges', {
@@ -241,12 +249,20 @@ export default class ChallengeInvitationsController {
     const history = challengeRows.map((challenge) => ({
       ...challenge,
       otherStudentName:
-        challenge.challengerStudentId === student.id ? challenge.opponentName : challenge.challengerName,
+        challenge.challengerStudentId === student.id
+          ? challenge.opponentName
+          : challenge.challengerName,
       gameName: challengeGameNames[challenge.gameType as ChallengeGameType],
-      completedDate: DateTime.fromJSDate(new Date(challenge.completedAt)).toFormat('MMM d, yyyy · h:mm a'),
+      completedDate: DateTime.fromJSDate(new Date(challenge.completedAt)).toFormat(
+        'MMM d, yyyy · h:mm a'
+      ),
       totalRounds: (JSON.parse(challenge.challengeData) as { rounds: unknown[] }).rounds.length,
-      myAttempt: attempts.find((attempt) => attempt.challengeId === challenge.id && attempt.studentId === student.id),
-      opponentAttempt: attempts.find((attempt) => attempt.challengeId === challenge.id && attempt.studentId !== student.id),
+      myAttempt: attempts.find(
+        (attempt) => attempt.challengeId === challenge.id && attempt.studentId === student.id
+      ),
+      opponentAttempt: attempts.find(
+        (attempt) => attempt.challengeId === challenge.id && attempt.studentId !== student.id
+      ),
     }))
     return view.render('pages/learner/challenge_history', {
       student,
@@ -258,7 +274,11 @@ export default class ChallengeInvitationsController {
 
   private async purgeOldHistory() {
     const cutoff = DateTime.now().minus({ days: 30 }).toSQL()!
-    await db.from('challenge_invitations').where('status', 'completed').where('completed_at', '<', cutoff).delete()
+    await db
+      .from('challenge_invitations')
+      .where('status', 'completed')
+      .where('completed_at', '<', cutoff)
+      .delete()
   }
 
   async store({ auth, request, response, session }: HttpContext) {
@@ -300,7 +320,12 @@ export default class ChallengeInvitationsController {
         ? await db
             .from('vocabulary_entries')
             .whereNotNull('teacher_definition')
-            .select('id', 'term', 'teacher_definition as teacherDefinition', 'example_sentence as exampleSentence')
+            .select(
+              'id',
+              'term',
+              'teacher_definition as teacherDefinition',
+              'example_sentence as exampleSentence'
+            )
         : []
 
     if (gameType === 'word_scramble' && vocabularyEntries.length === 0) {
@@ -308,7 +333,11 @@ export default class ChallengeInvitationsController {
       return response.redirect().toRoute('learner.challenges.index')
     }
 
-    if (gameType === 'word_scramble' && vocabularyEntries.length < 5 && request.input('reuseVocabulary') !== 'true') {
+    if (
+      gameType === 'word_scramble' &&
+      vocabularyEntries.length < 5 &&
+      request.input('reuseVocabulary') !== 'true'
+    ) {
       session.flash('challengeReusePrompt', {
         opponentStudentId,
         gameType,
@@ -416,7 +445,12 @@ export default class ChallengeInvitationsController {
       if (attempts[1].score > attempts[0].score) winnerName = attempts[1].studentName
     }
 
-    let lexWord: { id: number; term: string; definition: string | null; example: string | null } | null = null
+    let lexWord: {
+      id: number
+      term: string
+      definition: string | null
+      example: string | null
+    } | null = null
     let lexMessage = ''
     if (myAttempt) {
       if (gameType === 'word_scramble') {
@@ -431,12 +465,18 @@ export default class ChallengeInvitationsController {
           .orderBy('id', 'asc')
 
         if (vocabularyCandidates.length) {
-          const stableIndex = (Number(challenge.id) + Number(student.id)) % vocabularyCandidates.length
+          const stableIndex =
+            (Number(challenge.id) + Number(student.id)) % vocabularyCandidates.length
           lexWord = vocabularyCandidates[stableIndex]
         }
       }
 
-      lexMessage = this.getLexMessage(gameType, myAttempt.score, opponentAttempt?.score ?? null, snapshot.rounds.length)
+      lexMessage = this.getLexMessage(
+        gameType,
+        myAttempt.score,
+        opponentAttempt?.score ?? null,
+        snapshot.rounds.length
+      )
     }
 
     return view.render('pages/learner/challenge', {
@@ -458,9 +498,10 @@ export default class ChallengeInvitationsController {
       durationSeconds,
       durationMinutes: durationSeconds / 60,
       gameName: challengeGameNames[gameType],
-      challengeIntroMessage: gameType === 'riddle_duel'
-        ? 'The Sphinx has a riddle for you! Read each riddle carefully and see if you can uncover the answer before your opponent does. Think you\'ve got what it takes?'
-        : null,
+      challengeIntroMessage:
+        gameType === 'riddle_duel'
+          ? "The Sphinx has a riddle for you! Read each riddle carefully and see if you can uncover the answer before your opponent does. Think you've got what it takes?"
+          : null,
       rounds: getPublicChallengeRounds(gameType, challenge.challenge_data).map((round, index) => ({
         ...round,
         number: index + 1,
@@ -486,6 +527,8 @@ export default class ChallengeInvitationsController {
       .first()
 
     if (!challenge) return response.notFound('Challenge not found')
+
+    response.header('Cache-Control', 'private, no-store, no-cache, must-revalidate')
 
     const attempts = await db
       .from('challenge_attempts as attempts')
@@ -519,7 +562,12 @@ export default class ChallengeInvitationsController {
       winnerStudentId,
       lexMessage:
         allPlayersFinished && myAttempt && opponentAttempt
-          ? this.getLexMessage(challenge.game_type as ChallengeGameType, myAttempt.score, opponentAttempt.score, snapshot.rounds.length)
+          ? this.getLexMessage(
+              challenge.game_type as ChallengeGameType,
+              myAttempt.score,
+              opponentAttempt.score,
+              snapshot.rounds.length
+            )
           : null,
       answerKey: allPlayersFinished
         ? snapshot.rounds.map((round, index) => ({ answer: round.answer, number: index + 1 }))
@@ -527,10 +575,17 @@ export default class ChallengeInvitationsController {
     })
   }
 
-  private getLexMessage(gameType: ChallengeGameType, myScore: number, opponentScore: number | null, totalRounds: number) {
+  private getLexMessage(
+    gameType: ChallengeGameType,
+    myScore: number,
+    opponentScore: number | null,
+    totalRounds: number
+  ) {
     if (gameType === 'riddle_duel') {
-      if (opponentScore === null) return 'Your answers are in. Let’s see if your classmate can outwit the Sphinx.'
-      if (myScore === opponentScore) return 'Two minds, equally sharp. I wonder what the Sphinx makes of that.'
+      if (opponentScore === null)
+        return 'Your answers are in. Let’s see if your classmate can outwit the Sphinx.'
+      if (myScore === opponentScore)
+        return 'Two minds, equally sharp. I wonder what the Sphinx makes of that.'
       if (myScore > opponentScore) {
         if (myScore >= Math.ceil(totalRounds * 0.8)) {
           return 'Careful. At this rate, the Sphinx might start asking you for answers.'
@@ -636,16 +691,20 @@ export default class ChallengeInvitationsController {
       return response.redirect().toRoute('learner.challenges.show', { id: challenge.id })
     }
 
-    const { answers } = await request.validateUsing(submitChallengeValidator)
+    const { answers: submittedAnswers = [] } = await request.validateUsing(submitChallengeValidator)
     const snapshot = JSON.parse(challenge.challenge_data) as NonNullable<
       ReturnType<typeof createChallengeSnapshot>
     >
 
-    if (answers.length !== snapshot.rounds.length) {
-      session.flash('error', 'Answer every round before submitting your challenge.')
+    if (submittedAnswers.length > snapshot.rounds.length) {
+      session.flash('error', 'This submission contains more answers than the challenge has rounds.')
       return response.redirect().toRoute('learner.challenges.show', { id: challenge.id })
     }
 
+    const answers = Array.from(
+      { length: snapshot.rounds.length },
+      (_, index) => submittedAnswers[index] ?? ''
+    )
     const score = scoreChallenge(challenge.challenge_data, answers)
     const now = DateTime.now().toSQL()!
 

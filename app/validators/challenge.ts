@@ -7,5 +7,5 @@ export const createChallengeValidator = vine.create({
 })
 
 export const submitChallengeValidator = vine.create({
-  answers: vine.array(vine.string().trim().maxLength(160)),
+  answers: vine.array(vine.string().trim().maxLength(160).nullable()).optional(),
 })
