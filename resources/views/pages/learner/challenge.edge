@@ -119,14 +119,13 @@
               </span>
               <div class="min-w-0 flex-1">
                 <p class="text-xs font-bold uppercase tracking-[0.1em] text-violet-800 dark:text-violet-200">A message from Lex</p>
-              <p class="mt-1 text-sm leading-6 text-[#494b52] dark:text-[#d0ced8]"><span x-show="!result?.allPlayersFinished">{{ lexMessage }}</span><span x-cloak x-show="result?.allPlayersFinished" x-text="result.lexMessage"></span>
+                <p class="mt-1 text-sm leading-6 text-[#494b52] dark:text-[#d0ced8]"><span x-show="!result?.allPlayersFinished">{{ lexMessage }}</span><span x-cloak x-show="result?.allPlayersFinished" x-text="result.lexMessage"></span></p>
                 @if(lexWord)
-                  I learned a new word today: <span class="font-bold text-violet-900 dark:text-violet-100">{{ lexWord.term }}</span>.
+                  <p class="mt-3 text-sm leading-6 text-[#494b52] dark:text-[#d0ced8]">
+                    <span>I picked up something new today: </span><span class="font-bold text-violet-900 dark:text-violet-100">{{ lexWord.term }}</span>
+                    <span class="mt-1 block">Keep learning, and your opponent won’t know what hit them next time.</span>
+                  </p>
                 @end
-              </p>
-              @if(lexWord?.definition)
-                <p class="mt-2 text-sm leading-6 text-[#62646b] dark:text-[#c4c5cb]">{{ lexWord.definition }}</p>
-              @end
               @if(lexWord)
                 <a href="{{ route('learner.vocabulary.show', { id: lexWord.id }) }}" class="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-violet-800 underline decoration-violet-300 underline-offset-4 transition hover:text-violet-950 dark:text-violet-200 dark:hover:text-white">See examples and more <span aria-hidden="true">→</span></a>
               @elseif(challenge.game_type === 'word_scramble')
