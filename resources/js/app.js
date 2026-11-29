@@ -493,6 +493,10 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
   return {
     currentRound: 0,
     answers: Array.from({ length: totalRounds }, () => ''),
+    selectedWordPaths: [],
+    activeWordPath: [],
+    wordSelectionStart: null,
+    isSelectingWord: false,
     secondsRemaining: durationSeconds,
     gameStarted: false,
     submitting: false,
@@ -517,6 +521,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
     soundTimeStorageKey: `spell:challenge:${challengeId}:student:${studentId}:sound-time`,
     ambientOscillators: [],
     melodyIndex: 0,
+    isWordSearch: false,
     get formattedTime() {
       const minutes = Math.floor(this.secondsRemaining / 60)
       const seconds = this.secondsRemaining % 60
@@ -526,6 +531,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       return this.secondsRemaining <= 15
     },
     init() {
+      this.isWordSearch = this.$el.dataset.gameType === 'word_search_duel'
       if (this.$el.dataset.introMessage) this.introMessage = this.$el.dataset.introMessage
 
       try {
@@ -538,6 +544,9 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
         const savedState = JSON.parse(window.localStorage.getItem(this.stateStorageKey) || 'null')
         if (Array.isArray(savedState?.answers) && savedState.answers.length === totalRounds) {
           this.answers = savedState.answers
+        }
+        if (Array.isArray(savedState?.selectedWordPaths)) {
+          this.selectedWordPaths = savedState.selectedWordPaths
         }
         if (Number.isInteger(savedState?.currentRound)) {
           this.currentRound = Math.min(Math.max(savedState.currentRound, 0), totalRounds - 1)
@@ -626,7 +635,11 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       try {
         window.localStorage.setItem(
           this.stateStorageKey,
-          JSON.stringify({ answers: this.answers, currentRound: this.currentRound })
+          JSON.stringify({
+            answers: this.answers,
+            currentRound: this.currentRound,
+            selectedWordPaths: this.selectedWordPaths,
+          })
         )
       } catch {}
     },
@@ -653,6 +666,60 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       this.currentRound -= 1
       this.saveState()
       if (this.soundEnabled) this.playTone(587, 0.14, 0.025)
+    },
+    beginWordSelection(event, row, column) {
+      if (this.submitting || this.timeExpired) return
+      event.preventDefault()
+      this.isSelectingWord = true
+      this.wordSelectionStart = { row, column }
+      this.activeWordPath = [`${row},${column}`]
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      } catch {}
+    },
+    moveWordSelection(event) {
+      if (!this.isSelectingWord || !this.wordSelectionStart) return
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-grid-cell]')
+      if (!target) return
+
+      const row = Number(target.dataset.row)
+      const column = Number(target.dataset.column)
+      const start = this.wordSelectionStart
+      if (row !== start.row && column !== start.column) return
+
+      const rowStep = Math.sign(row - start.row)
+      const columnStep = Math.sign(column - start.column)
+      const distance = Math.max(Math.abs(row - start.row), Math.abs(column - start.column))
+      if (distance >= this.answers.length) return
+      this.activeWordPath = Array.from({ length: distance + 1 }, (_, index) =>
+        `${start.row + rowStep * index},${start.column + columnStep * index}`
+      )
+    },
+    finishWordSelection() {
+      if (!this.isSelectingWord) return
+      if (this.activeWordPath.length > 1 && this.selectedWordPaths.length < this.answers.length) {
+        const key = this.activeWordPath.join(';')
+        const reverseKey = [...this.activeWordPath].reverse().join(';')
+        const isDuplicate = this.selectedWordPaths.some((path) => path === key || path === reverseKey)
+        if (!isDuplicate) {
+          this.selectedWordPaths.push(key)
+          this.answers[this.selectedWordPaths.length - 1] = key
+          this.saveState()
+        }
+      }
+      this.isSelectingWord = false
+      this.wordSelectionStart = null
+      this.activeWordPath = []
+    },
+    isWordCellSelected(row, column) {
+      const cell = `${row},${column}`
+      return this.activeWordPath.includes(cell) || this.selectedWordPaths.some((path) => path.split(';').includes(cell))
+    },
+    undoWordSelection() {
+      const lastPath = this.selectedWordPaths.pop()
+      if (!lastPath) return
+      this.answers[this.selectedWordPaths.length] = ''
+      this.saveState()
     },
     submitAnswers(force = false) {
       if (this.submitting) return
