@@ -65,6 +65,9 @@ router
       .post('/learn/challenges', [ChallengeInvitationsController, 'store'])
       .as('learner.challenges.store')
     router
+      .post('/learn/challenges/solo', [ChallengeInvitationsController, 'storeSolo'])
+      .as('learner.challenges.solo.store')
+    router
       .post('/learn/vocabulary-requests', [ChallengeInvitationsController, 'requestVocabulary'])
       .as('learner.vocabulary_requests.store')
     router

@@ -313,6 +313,7 @@ Alpine.data('lexPasswordIntro', function () {
 
 Alpine.data('opponentPicker', function () {
   return {
+    mode: 'duel',
     query: '',
     selectedId: '',
     open: false,
@@ -329,6 +330,14 @@ Alpine.data('opponentPicker', function () {
       this.query = option.dataset.studentName
       this.open = false
     },
+    chooseMode(mode) {
+      this.mode = mode
+      if (mode === 'solo') {
+        this.selectedId = ''
+        this.query = ''
+        this.open = false
+      }
+    },
   }
 })
 
@@ -337,13 +346,16 @@ Alpine.data('challengeResultPolling', function (challengeId, studentId, status, 
     result: null,
     timer: null,
     polling: false,
+    returnHandler: null,
     async poll() {
       if (this.polling || this.result?.allPlayersFinished) return
+      if (document.visibilityState === 'hidden') return
       this.polling = true
       try {
         const response = await fetch(`/learn/challenges/${challengeId}/status`, {
           headers: { Accept: 'application/json' },
           credentials: 'same-origin',
+          cache: 'no-store',
         })
         if (!response.ok) return
         this.result = await response.json()
@@ -357,11 +369,18 @@ Alpine.data('challengeResultPolling', function (challengeId, studentId, status, 
     },
     init() {
       if (status !== 'accepted' || isComplete) return
+      this.returnHandler = () => this.poll()
+      document.addEventListener('visibilitychange', this.returnHandler)
+      window.addEventListener('focus', this.returnHandler)
       this.poll()
-      this.timer = window.setInterval(() => this.poll(), 6000)
+      this.timer = window.setInterval(() => this.poll(), 3000)
     },
     destroy() {
       window.clearInterval(this.timer)
+      if (this.returnHandler) {
+        document.removeEventListener('visibilitychange', this.returnHandler)
+        window.removeEventListener('focus', this.returnHandler)
+      }
     },
   }
 })
@@ -474,6 +493,10 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
   return {
     currentRound: 0,
     answers: Array.from({ length: totalRounds }, () => ''),
+    selectedWordPaths: [],
+    activeWordPath: [],
+    wordSelectionStart: null,
+    isSelectingWord: false,
     secondsRemaining: durationSeconds,
     gameStarted: false,
     submitting: false,
@@ -488,7 +511,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
     typingTimerId: null,
     introIndex: 0,
     timerId: null,
-    submissionWatchdogId: null,
+    visibilityHandler: null,
     timerEndsAt: null,
     timerStorageKey: `spell:challenge:${challengeId}:student:${studentId}:deadline`,
     stateStorageKey: `spell:challenge:${challengeId}:student:${studentId}:state`,
@@ -498,6 +521,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
     soundTimeStorageKey: `spell:challenge:${challengeId}:student:${studentId}:sound-time`,
     ambientOscillators: [],
     melodyIndex: 0,
+    isWordSearch: false,
     get formattedTime() {
       const minutes = Math.floor(this.secondsRemaining / 60)
       const seconds = this.secondsRemaining % 60
@@ -507,6 +531,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       return this.secondsRemaining <= 15
     },
     init() {
+      this.isWordSearch = this.$el.dataset.gameType === 'word_search_duel'
       if (this.$el.dataset.introMessage) this.introMessage = this.$el.dataset.introMessage
 
       try {
@@ -519,6 +544,9 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
         const savedState = JSON.parse(window.localStorage.getItem(this.stateStorageKey) || 'null')
         if (Array.isArray(savedState?.answers) && savedState.answers.length === totalRounds) {
           this.answers = savedState.answers
+        }
+        if (Array.isArray(savedState?.selectedWordPaths)) {
+          this.selectedWordPaths = savedState.selectedWordPaths
         }
         if (Number.isInteger(savedState?.currentRound)) {
           this.currentRound = Math.min(Math.max(savedState.currentRound, 0), totalRounds - 1)
@@ -537,8 +565,14 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       if (this.timeExpired) {
         this.timerEndsAt = Date.now()
         this.secondsRemaining = 0
+        this.submissionError = true
         return
       }
+
+      this.visibilityHandler = () => {
+        if (document.visibilityState === 'visible') this.tick()
+      }
+      document.addEventListener('visibilitychange', this.visibilityHandler)
 
       if (this.soundEnabled) this.playBackgroundMusic()
 
@@ -573,6 +607,7 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       this.timerEndsAt = Date.now() + durationSeconds * 1000
       this.secondsRemaining = durationSeconds
       try {
+        window.localStorage.removeItem(`${this.timerStorageKey}:submitted`)
         window.localStorage.setItem(this.timerStorageKey, String(this.timerEndsAt))
       } catch {}
       this.timerId = window.setInterval(() => this.tick(), 1000)
@@ -580,7 +615,9 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
     destroy() {
       window.clearInterval(this.timerId)
       window.clearInterval(this.typingTimerId)
-      window.clearTimeout(this.submissionWatchdogId)
+      if (this.visibilityHandler) {
+        document.removeEventListener('visibilitychange', this.visibilityHandler)
+      }
       this.stopMusic()
       this.audioContext?.close()
     },
@@ -598,22 +635,27 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       try {
         window.localStorage.setItem(
           this.stateStorageKey,
-          JSON.stringify({ answers: this.answers, currentRound: this.currentRound })
+          JSON.stringify({
+            answers: this.answers,
+            currentRound: this.currentRound,
+            selectedWordPaths: this.selectedWordPaths,
+          })
         )
       } catch {}
-    },
-    startSubmissionWatchdog() {
-      window.clearTimeout(this.submissionWatchdogId)
-      this.submissionWatchdogId = window.setTimeout(() => {
-        if (this.submitting) {
-          this.submitting = false
-          this.submissionError = true
-        }
-      }, 10000)
     },
     nextRound() {
       if (!this.answers[this.currentRound].trim()) return
       if (this.currentRound >= this.answers.length - 1) return
+
+      this.currentRound += 1
+      this.saveState()
+      if (this.soundEnabled) this.playEffect('next')
+    },
+    skipRound() {
+      if (this.currentRound >= this.answers.length - 1) {
+        this.submitAnswers(false)
+        return
+      }
 
       this.currentRound += 1
       this.saveState()
@@ -625,11 +667,63 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
       this.saveState()
       if (this.soundEnabled) this.playTone(587, 0.14, 0.025)
     },
+    beginWordSelection(event, row, column) {
+      if (this.submitting || this.timeExpired) return
+      event.preventDefault()
+      this.isSelectingWord = true
+      this.wordSelectionStart = { row, column }
+      this.activeWordPath = [`${row},${column}`]
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      } catch {}
+    },
+    moveWordSelection(event) {
+      if (!this.isSelectingWord || !this.wordSelectionStart) return
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-grid-cell]')
+      if (!target) return
+
+      const row = Number(target.dataset.row)
+      const column = Number(target.dataset.column)
+      const start = this.wordSelectionStart
+      if (row !== start.row && column !== start.column) return
+
+      const rowStep = Math.sign(row - start.row)
+      const columnStep = Math.sign(column - start.column)
+      const distance = Math.max(Math.abs(row - start.row), Math.abs(column - start.column))
+      if (distance >= this.answers.length) return
+      this.activeWordPath = Array.from({ length: distance + 1 }, (_, index) =>
+        `${start.row + rowStep * index},${start.column + columnStep * index}`
+      )
+    },
+    finishWordSelection() {
+      if (!this.isSelectingWord) return
+      if (this.activeWordPath.length > 1 && this.selectedWordPaths.length < this.answers.length) {
+        const key = this.activeWordPath.join(';')
+        const reverseKey = [...this.activeWordPath].reverse().join(';')
+        const isDuplicate = this.selectedWordPaths.some((path) => path === key || path === reverseKey)
+        if (!isDuplicate) {
+          this.selectedWordPaths.push(key)
+          this.answers[this.selectedWordPaths.length - 1] = key
+          this.saveState()
+        }
+      }
+      this.isSelectingWord = false
+      this.wordSelectionStart = null
+      this.activeWordPath = []
+    },
+    isWordCellSelected(row, column) {
+      const cell = `${row},${column}`
+      return this.activeWordPath.includes(cell) || this.selectedWordPaths.some((path) => path.split(';').includes(cell))
+    },
+    undoWordSelection() {
+      const lastPath = this.selectedWordPaths.pop()
+      if (!lastPath) return
+      this.answers[this.selectedWordPaths.length] = ''
+      this.saveState()
+    },
     submitAnswers(force = false) {
       if (this.submitting) return
-      if (!force && !this.answers.every((answer) => answer.trim())) return
 
-      const soundWasEnabled = this.soundEnabled
       this.saveSoundPosition()
       if (force) {
         this.timeExpired = true
@@ -650,13 +744,13 @@ Alpine.data('challengeGame', function (totalRounds, durationSeconds, challengeId
         this.submissionError = true
         return
       }
-      window.setTimeout(() => {
-        if (typeof form.requestSubmit === 'function') {
-          form.requestSubmit()
-        } else {
-          form.submit()
-        }
-      }, soundWasEnabled ? 350 : 0)
+
+      try {
+        HTMLFormElement.prototype.submit.call(form)
+      } catch {
+        this.submitting = false
+        this.submissionError = true
+      }
     },
     saveSoundPosition() {
       const audio = this.$refs.backgroundMusic
